@@ -24,9 +24,6 @@ class AuthGuard {
   ) {
     final location = state.matchedLocation;
 
-    // 1. Never redirect away from the internal developer tool catalog.
-    if (_isInternalRoute(location)) return null;
-
     final isSplash = _isSplashRoute(location);
     final isOnboarding = _isOnboardingRoute(location);
     final isAuthRoute = _isAuthRoute(location);
@@ -88,10 +85,6 @@ class AuthGuard {
   }
 
   // ── Private Route Classifiers ───────────────────────────────────────────────
-
-  static bool _isInternalRoute(String location) {
-    return location.startsWith(RouteConstants.catalog);
-  }
 
   static bool _isSplashRoute(String location) {
     return location == RouteConstants.splash;

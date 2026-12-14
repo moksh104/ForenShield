@@ -5,6 +5,7 @@ import '../config/api_config.dart';
 import '../constants/api_endpoints.dart';
 import '../logger/app_logger.dart';
 import '../storage/storage_service.dart';
+import 'firebase_service.dart';
 
 /// Notification data model.
 class ForenNotification {
@@ -56,8 +57,11 @@ class NotificationService {
     ),
   );
 
-  /// Retrieves the current device's FCM registration token.
+  /// Retrieves the current device's FCM registration token, or null if Firebase is unavailable.
   static Future<String?> retrieveToken() async {
+    if (!ForenFirebaseService.isAvailable) {
+      return null;
+    }
     try {
       final token = await FirebaseMessaging.instance.getToken();
       debugPrint(

@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+vendor/
+smoke_test_output.txt
+.git
+.gitignore

@@ -6,14 +6,18 @@ import 'local_notification_service.dart';
 /// Top-level background message handler for FCM.
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
-  debugPrint('Background FCM Message Title: ${message.notification?.title}');
-  debugPrint('Background FCM Message Body: ${message.notification?.body}');
-  debugPrint('Background FCM Message Data: ${message.data}');
+  try {
+    await Firebase.initializeApp();
+    debugPrint('Background FCM Message Title: ${message.notification?.title}');
+  } catch (e) {
+    debugPrint('Background FCM initialization skipped: $e');
+  }
 }
 
 /// Firebase Service handling FCM registration, permissions, and notification listeners.
 class ForenFirebaseService {
+  static bool isAvailable = false;
+
   static Future<void> initialize() async {
     try {
       debugPrint("STEP 1: Initializing Firebase Messaging...");
@@ -82,6 +86,8 @@ class ForenFirebaseService {
     } catch (e, stackTrace) {
       debugPrint("FIREBASE SERVICE ERROR: $e");
       debugPrint(stackTrace.toString());
+      isAvailable = false;
+      await LocalNotificationService.initialize();
     }
   }
 }

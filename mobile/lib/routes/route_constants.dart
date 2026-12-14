@@ -2,9 +2,6 @@
 class RouteConstants {
   RouteConstants._();
 
-  // Internal Routes
-  static const String catalog = '/catalog';
-
   // Auth Routes
   static const String splash = '/';
   static const String onboarding = '/onboarding';

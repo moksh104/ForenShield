@@ -58,12 +58,6 @@ class QuickActionGrid extends StatelessWidget {
       routePath: RouteConstants.achievementsWall,
     ),
     QuickActionItem(
-      label: 'Catalog',
-      icon: Icons.grid_view_outlined,
-      colorGetter: (foren, theme) => theme.colorScheme.primary,
-      routePath: RouteConstants.catalog,
-    ),
-    QuickActionItem(
       label: 'Profile',
       icon: Icons.person_outline,
       colorGetter: (foren, theme) => foren.info.t500,

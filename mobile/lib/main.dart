@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/env_config.dart';
 import 'core/services/firebase_service.dart';
+import 'core/services/local_notification_service.dart';
 import 'core/storage/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/providers/settings_provider.dart';
@@ -24,17 +25,21 @@ Future<void> main() async {
   // Initialize local storage before the app starts.
   await StorageService.init();
 
-  // Initialize Firebase & Messaging (Native platforms)
+  // Initialize Firebase & Messaging with in-app/local notifications fallback
   if (!kIsWeb) {
     try {
       debugPrint('MAIN: Initializing Firebase...');
       await Firebase.initializeApp();
+      ForenFirebaseService.isAvailable = true;
       FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
       await ForenFirebaseService.initialize();
-    } catch (e, stackTrace) {
-      debugPrint('MAIN: Firebase initialization error: $e');
-      debugPrint(stackTrace.toString());
+    } catch (e) {
+      ForenFirebaseService.isAvailable = false;
+      debugPrint('MAIN: Firebase unavailable ($e); using in-app notifications fallback.');
+      await LocalNotificationService.initialize();
     }
+  } else {
+    ForenFirebaseService.isAvailable = false;
   }
 
   runApp(const ProviderScope(child: ForenShieldApp()));

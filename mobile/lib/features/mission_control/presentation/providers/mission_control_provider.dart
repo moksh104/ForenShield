@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_error_messages.dart';
 import '../../data/datasources/mission_control_remote_data_source.dart';
 import '../../data/repositories/mission_control_repository_impl.dart';
-import '../../data/repositories/mock_mission_control_repository.dart';
 import '../../domain/entities/mission_control_entity.dart';
 import '../../domain/repositories/mission_control_repository.dart';
 import '../../domain/usecases/load_dashboard_use_case.dart';
@@ -58,9 +56,6 @@ final missionControlRemoteDataSourceProvider =
 final missionControlRepositoryProvider = Provider<MissionControlRepository>((
   ref,
 ) {
-  if (ApiConfig.useMockApi) {
-    return MockMissionControlRepository();
-  }
   final dataSource = ref.watch(missionControlRemoteDataSourceProvider);
   return MissionControlRepositoryImpl(dataSource);
 });

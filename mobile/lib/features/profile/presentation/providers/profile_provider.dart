@@ -1,12 +1,10 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/upload_service.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_error_messages.dart';
 import '../../../authentication/providers/auth_state_provider.dart';
 import '../../data/datasources/profile_remote_data_source.dart';
-import '../../data/repositories/mock_profile_repository.dart';
 import '../../data/repositories/profile_repository_impl.dart';
 import '../../domain/entities/profile_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
@@ -49,9 +47,6 @@ final profileRemoteDataSourceProvider = Provider<ProfileRemoteDataSource>((
 });
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  if (ApiConfig.useMockApi) {
-    return MockProfileRepository();
-  }
   final dataSource = ref.watch(profileRemoteDataSourceProvider);
   return ProfileRepositoryImpl(dataSource);
 });

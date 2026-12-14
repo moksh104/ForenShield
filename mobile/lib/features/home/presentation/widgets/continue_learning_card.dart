@@ -36,9 +36,13 @@ class ContinueLearningCard extends ConsumerWidget {
               return result.when(
                 success: (courses) {
                   if (courses.isEmpty) return _buildEmptyState(context, foren);
-                  // TODO: Fetch the actual "in-progress" course for the user.
-                  // Currently pulling the first course as a placeholder for "continue".
-                  final course = courses.first;
+                  // Pick the first active in-progress course, or fall back to the first enrolled/available course.
+                  final inProgress = courses
+                      .where((c) => c.progress > 0 && c.progress < 1.0)
+                      .toList();
+                  final course = inProgress.isNotEmpty
+                      ? inProgress.first
+                      : courses.first;
                   return _buildCourseCard(context, theme, foren, course);
                 },
                 failure: (_) => _buildEmptyState(context, foren),
@@ -109,8 +113,9 @@ class ContinueLearningCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    // TODO: Connect actual course progress data when available
-                    'Continue learning',
+                    course.progress > 0
+                        ? '${(course.progress * 100).round()}% completed · Continue learning'
+                        : '${course.totalModules} modules · Start learning',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: foren.textSecondary,
                     ),

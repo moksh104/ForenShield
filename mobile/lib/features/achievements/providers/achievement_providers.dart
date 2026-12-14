@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../core/providers/core_providers.dart';
 import '../data/datasource/achievement_remote_data_source.dart';
 import '../data/repositories/achievement_repository.dart';
 import '../data/repositories/achievement_repository_impl.dart';
-import '../data/repositories/mock_achievement_repository.dart';
 import '../data/models/achievement_model.dart';
 
 final achievementDataSourceProvider = Provider<AchievementRemoteDataSource>((
@@ -15,9 +13,6 @@ final achievementDataSourceProvider = Provider<AchievementRemoteDataSource>((
 });
 
 final achievementRepositoryProvider = Provider<AchievementRepository>((ref) {
-  if (ApiConfig.useMockApi) {
-    return MockAchievementRepository();
-  }
   final dataSource = ref.watch(achievementDataSourceProvider);
   return AchievementRepositoryImpl(dataSource);
 });

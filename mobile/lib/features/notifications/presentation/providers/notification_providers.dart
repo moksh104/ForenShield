@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/utils/app_error_messages.dart';
@@ -8,7 +7,6 @@ import '../../data/models/notification_model.dart';
 import '../../data/datasource/notification_remote_data_source.dart';
 import '../../data/repository/notification_repository.dart';
 import '../../data/repository/notification_repository_impl.dart';
-import '../../data/repository/mock_notification_repository.dart';
 
 final notificationDataSourceProvider = Provider<NotificationRemoteDataSource>((
   ref,
@@ -18,9 +16,6 @@ final notificationDataSourceProvider = Provider<NotificationRemoteDataSource>((
 });
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  if (ApiConfig.useMockApi) {
-    return MockNotificationRepository();
-  }
   final dataSource = ref.watch(notificationDataSourceProvider);
   return NotificationRepositoryImpl(dataSource);
 });

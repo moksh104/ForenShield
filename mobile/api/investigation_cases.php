@@ -21,6 +21,17 @@ if ($authorization && preg_match('/Bearer\s+(\S+)/', $authorization, $matches)) 
     } catch (Exception $e) {}
 }
 
+// ── Summary Endpoint (?summary=1) ──
+if (isset($_GET['summary']) && $_GET['summary'] == '1') {
+    if (!$userId) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Unauthorized']);
+        exit;
+    }
+    echo json_encode(getUserStats(getDb(), (int)$userId));
+    exit;
+}
+
 // ── Fast Cache (30s TTL) ──
 $cacheFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'foren_cases_' . ($userId ?? 0) . '.json';
 $isRefresh = isset($_GET['refresh']) || (isset($_SERVER['HTTP_CACHE_CONTROL']) && strpos($_SERVER['HTTP_CACHE_CONTROL'], 'no-cache') !== false);
@@ -32,16 +43,6 @@ if (!$isRefresh && file_exists($cacheFile) && (time() - filemtime($cacheFile) < 
 }
 
 $db = getDb();
-
-if (isset($_GET['summary']) && $_GET['summary'] == '1') {
-    if (!$userId) {
-        http_response_code(401);
-        echo json_encode(['error' => 'Unauthorized']);
-        exit;
-    }
-    echo json_encode(getUserStats($db, (int)$userId));
-    exit;
-}
 
 $sql = "
 SELECT 

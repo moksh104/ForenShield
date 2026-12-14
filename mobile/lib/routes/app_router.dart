@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +36,6 @@ import '../features/settings/presentation/pages/terms_conditions_screen.dart';
 import '../features/notifications/presentation/pages/notification_screen.dart';
 import '../features/leaderboard/presentation/pages/leaderboard_screen.dart';
 import '../features/achievements/presentation/pages/achievement_screen.dart';
-import '../developer/catalog/pages/catalog_main_page.dart';
 import 'route_constants.dart';
 import 'auth_guard.dart';
 import 'router_notifier.dart';
@@ -53,14 +51,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       body: Center(child: Text('Page not found: ${state.uri.toString()}')),
     ),
     routes: [
-      // Developer Tool (Debug builds only)
-      if (kDebugMode)
-        GoRoute(
-          name: 'catalog',
-          path: '/catalog',
-          builder: (context, state) => const CatalogMainPage(),
-        ),
-
       // Public Routes
       GoRoute(
         name: 'splash',
