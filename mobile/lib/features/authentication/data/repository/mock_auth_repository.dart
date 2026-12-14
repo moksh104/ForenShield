@@ -75,9 +75,20 @@ class MockAuthRepository implements AuthRepository {
       AuthResponseModel(
         accessToken: _mockAuthResponse.accessToken,
         refreshToken: _mockAuthResponse.refreshToken,
+        resetToken: 'mock_reset_token_123456',
         user: customUser,
       ),
     );
+  }
+
+  @override
+  Future<Result<bool>> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 600));
+    return const Success(true);
   }
 
   @override

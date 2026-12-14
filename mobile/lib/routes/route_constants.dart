@@ -12,6 +12,7 @@ class RouteConstants {
   static const String register = '/register';
   static const String otp = '/otp';
   static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String forgotPasswordSuccess = '/forgot-password-success';
 
   // Main Routes

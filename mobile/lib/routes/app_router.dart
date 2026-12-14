@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../features/authentication/screens/login_screen.dart';
 import '../features/authentication/screens/register_screen.dart';
 import '../features/authentication/screens/otp_screen.dart';
 import '../features/authentication/screens/forgot_password_screen.dart';
+import '../features/authentication/screens/reset_password_screen.dart';
 import '../features/authentication/screens/forgot_password_success_screen.dart';
 import '../features/mission_control/screens/mission_control_screen.dart';
 import '../features/academy/screens/cyber_academy_screen.dart';
@@ -51,12 +53,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       body: Center(child: Text('Page not found: ${state.uri.toString()}')),
     ),
     routes: [
-      // Developer Tool (Internal)
-      GoRoute(
-        name: 'catalog',
-        path: '/catalog',
-        builder: (context, state) => const CatalogMainPage(),
-      ),
+      // Developer Tool (Debug builds only)
+      if (kDebugMode)
+        GoRoute(
+          name: 'catalog',
+          path: '/catalog',
+          builder: (context, state) => const CatalogMainPage(),
+        ),
 
       // Public Routes
       GoRoute(
@@ -82,12 +85,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         name: 'otp',
         path: RouteConstants.otp,
-        builder: (context, state) => OtpScreen(email: state.extra as String?),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is Map<String, dynamic>) {
+            return OtpScreen(
+              email: extra['email'] as String?,
+              isPasswordReset: extra['isPasswordReset'] == true,
+            );
+          }
+          return OtpScreen(email: extra as String?);
+        },
       ),
       GoRoute(
         name: 'forgotPassword',
         path: RouteConstants.forgotPassword,
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        name: 'resetPassword',
+        path: RouteConstants.resetPassword,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          return ResetPasswordScreen(
+            email: (extra['email'] ?? '').toString(),
+            resetToken: (extra['resetToken'] ?? '').toString(),
+          );
+        },
       ),
       GoRoute(
         name: 'forgotPasswordSuccess',

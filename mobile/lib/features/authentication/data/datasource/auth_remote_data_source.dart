@@ -33,17 +33,30 @@ class AuthRemoteDataSource {
     );
   }
 
-  /// Placeholder for forgot password feature.
+  /// Requests a password reset OTP via `POST /forgot_password.php`.
   Future<bool> forgotPassword({required String email}) async {
-    return false;
+    return _authService.forgotPassword(email: email);
   }
 
-  /// Placeholder for 2FA OTP verification.
+  /// Verifies a 6-digit OTP via `POST /verify_otp.php`.
   Future<AuthResponseModel> verifyOtp({
     required String email,
     required String otpCode,
   }) async {
-    throw UnimplementedError();
+    return _authService.verifyOtp(email: email, otpCode: otpCode);
+  }
+
+  /// Completes password reset via `POST /reset_password.php`.
+  Future<bool> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    return _authService.resetPassword(
+      email: email,
+      resetToken: resetToken,
+      newPassword: newPassword,
+    );
   }
 
   /// Invalidates the user session on the server.

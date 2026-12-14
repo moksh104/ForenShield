@@ -15,6 +15,7 @@ import '../../../routes/route_constants.dart';
 import '../presentation/widgets/auth_button.dart';
 import '../presentation/widgets/auth_logo.dart';
 import '../presentation/widgets/auth_otp_field.dart';
+import '../providers/auth_providers.dart';
 import '../providers/auth_state_provider.dart';
 
 /// One-time password verification screen for ForenShield.
@@ -22,8 +23,13 @@ import '../providers/auth_state_provider.dart';
 /// Fully connected to `POST /verify_otp.php` backend endpoint.
 class OtpScreen extends ConsumerStatefulWidget {
   final String? email;
+  final bool isPasswordReset;
 
-  const OtpScreen({super.key, this.email});
+  const OtpScreen({
+    super.key,
+    this.email,
+    this.isPasswordReset = false,
+  });
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -71,14 +77,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     return '$minutes:$seconds';
   }
 
-  String get _targetEmail {
-    if (widget.email != null && widget.email!.isNotEmpty) {
-      return widget.email!;
-    }
-    return 'samlee.mobbin@gmail.com';
-  }
+  String get _targetEmail => (widget.email ?? '').trim();
 
   Future<void> _verifyOtpCode(String code) async {
+    if (_targetEmail.isEmpty) {
+      setState(() {
+        _errorMessage = 'Email address is missing. Please restart verification.';
+      });
+      return;
+    }
+
     if (code.length < 6) {
       setState(() {
         _errorMessage = 'Enter the complete 6-digit verification code.';
@@ -91,6 +99,41 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _errorMessage = null;
       _otpCode = code;
     });
+
+    if (widget.isPasswordReset) {
+      final result = await ref
+          .read(authRepositoryProvider)
+          .verifyOtp(email: _targetEmail, otpCode: code);
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      result.when(
+        success: (authResponse) {
+          context.pushReplacement(
+            RouteConstants.resetPassword,
+            extra: {
+              'email': _targetEmail,
+              'resetToken': authResponse.resetToken ?? '',
+            },
+          );
+        },
+        failure: (exception) {
+          setState(() {
+            if (exception is UnauthorizedException) {
+              _errorMessage =
+                  'That code doesn\'t look right. Please check it and try again.';
+            } else {
+              _errorMessage = AppErrorMessages.from(
+                exception,
+                context: AppErrorContext.otp,
+              );
+            }
+          });
+        },
+      );
+      return;
+    }
 
     final result = await ref
         .read(authStateProvider.notifier)
@@ -120,10 +163,34 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     );
   }
 
-  void _handleResend() {
-    if (!_canResend) return;
+  Future<void> _handleResend() async {
+    if (!_canResend || _targetEmail.isEmpty) return;
     _startResendTimer();
-    context.showInfoSnackBar('A new verification code has been sent.');
+
+    final result = await ref
+        .read(authRepositoryProvider)
+        .forgotPassword(email: _targetEmail);
+
+    if (!mounted) return;
+    result.when(
+      success: (sent) {
+        if (sent) {
+          context.showInfoSnackBar('A new verification code has been sent.');
+        } else {
+          setState(() {
+            _errorMessage = 'Could not resend verification code. Please try again.';
+          });
+        }
+      },
+      failure: (exception) {
+        setState(() {
+          _errorMessage = AppErrorMessages.from(
+            exception,
+            context: AppErrorContext.otp,
+          );
+        });
+      },
+    );
   }
 
   @override
@@ -291,6 +358,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     // 6-Digit OTP Field
                     AuthOtpField(
                       length: 6,
+                      onChanged: (code) => _otpCode = code,
                       onCompleted: (code) => _verifyOtpCode(code),
                     ).animate().fadeIn(duration: 400.ms, delay: 200.ms),
                     const SizedBox(height: AppSpacing.md),

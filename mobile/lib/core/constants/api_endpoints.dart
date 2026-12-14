@@ -24,6 +24,9 @@ class ApiEndpoints {
   /// Verify 6-digit OTP code
   static const String verifyOtp = '/verify_otp.php';
 
+  /// Complete password reset after OTP verification
+  static const String resetPassword = '/reset_password.php';
+
   /// Fetch the authenticated user's profile
   static const String currentUser = '/current_user.php';
 

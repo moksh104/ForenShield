@@ -12,10 +12,8 @@ import '../../../core/validators/form_validators.dart';
 import '../../../routes/route_constants.dart';
 import '../presentation/widgets/auth_button.dart';
 import '../presentation/widgets/auth_logo.dart';
-import '../presentation/widgets/auth_otp_field.dart';
 import '../presentation/widgets/auth_text_field.dart';
 import '../providers/auth_providers.dart';
-import '../providers/auth_state_provider.dart';
 
 /// Cybersecurity Forgot Password & 2FA OTP verification screen.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -31,8 +29,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
 
   bool _isLoading = false;
-  bool _showOtpStep = false;
-  String? _enteredOtp;
   String? _errorMessage;
 
   @override
@@ -44,21 +40,25 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Future<void> _handleSubmitEmail() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    final email = _emailController.text.trim();
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     final repository = ref.read(authRepositoryProvider);
 
-    final result = await repository.forgotPassword(
-      email: _emailController.text.trim(),
-    );
+    final result = await repository.forgotPassword(email: email);
 
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
     result.when(
       success: (success) {
         if (success) {
-          setState(() {
-            _showOtpStep = true;
-          });
+          context.push(
+            RouteConstants.otp,
+            extra: {'email': email, 'isPasswordReset': true},
+          );
         } else {
           setState(() {
             _errorMessage =
@@ -71,43 +71,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           _errorMessage = AppErrorMessages.from(
             exception,
             context: AppErrorContext.forgotPassword,
-          );
-        });
-      },
-    );
-  }
-
-  Future<void> _verifyOtpAndProceed() async {
-    if (_enteredOtp == null || _enteredOtp!.length < 6) {
-      setState(() {
-        _errorMessage = 'Enter the 6-digit verification code.';
-      });
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    final repository = ref.read(authRepositoryProvider);
-
-    final result = await repository.verifyOtp(
-      email: _emailController.text.trim(),
-      otpCode: _enteredOtp!.trim(),
-    );
-
-    setState(() => _isLoading = false);
-
-    result.when(
-      success: (response) async {
-        await ref
-            .read(authStateProvider.notifier)
-            .authenticateWithResponse(response);
-        if (!mounted) return;
-        context.go(RouteConstants.missionControl);
-      },
-      failure: (exception) {
-        setState(() {
-          _errorMessage = AppErrorMessages.from(
-            exception,
-            context: AppErrorContext.otp,
           );
         });
       },
@@ -157,13 +120,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     color: foren.borderSubtle.withValues(alpha: 0.4),
                   ),
                   padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 400),
-                    switchInCurve: Curves.easeOutCubic,
-                    child: !_showOtpStep
-                        ? _buildEmailStep(context, theme, foren, primaryColor)
-                        : _buildOtpStep(context, theme, foren, primaryColor),
-                  ),
+                  child: _buildEmailStep(context, theme, foren, primaryColor),
                 ),
               ),
             ),
@@ -220,6 +177,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               .fadeIn(duration: 400.ms, delay: 100.ms)
               .slideY(begin: 0.08, end: 0),
           const SizedBox(height: AppSpacing.lg),
+          if (_errorMessage != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(
+                _errorMessage!,
+                style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
           AuthTextField(
                 controller: _emailController,
                 label: 'Agent Email Address',
@@ -244,103 +214,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               .slideY(begin: 0.08, end: 0),
         ],
       ),
-    );
-  }
-
-  Widget _buildOtpStep(
-    BuildContext context,
-    ThemeData theme,
-    ForenColors foren,
-    Color primaryColor,
-  ) {
-    return Column(
-      key: const ValueKey('otp_step'),
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const AuthLogo(
-          compact: true,
-        ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
-        const SizedBox(height: AppSpacing.xl),
-        Align(
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ENTER 2FA SECURITY CODE',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'monospace',
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    '6-digit verification code sent to ${_emailController.text}',
-                    style: TextStyle(
-                      color: foren.textDisabled,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 100.ms)
-            .slideY(begin: 0.08, end: 0),
-        const SizedBox(height: AppSpacing.xl),
-
-        if (_errorMessage != null) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Text(
-              _errorMessage!,
-              style: TextStyle(
-                color: theme.colorScheme.error,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-
-        // Animated OTP input field
-        AuthOtpField(
-          length: 6,
-          onCompleted: (code) {
-            setState(() => _enteredOtp = code);
-            _verifyOtpAndProceed();
-          },
-        ).animate().fadeIn(duration: 400.ms, delay: 150.ms).scale(),
-
-        const SizedBox(height: AppSpacing.xl),
-        AuthButton(
-              label: 'VERIFY SECURITY TOKEN',
-              isLoading: _isLoading,
-              onPressed: _isLoading ? null : _verifyOtpAndProceed,
-            )
-            .animate()
-            .fadeIn(duration: 400.ms, delay: 200.ms)
-            .slideY(begin: 0.08, end: 0),
-
-        const SizedBox(height: AppSpacing.md),
-        TextButton(
-          onPressed: () {
-            setState(() => _showOtpStep = false);
-          },
-          child: Text(
-            'Resend Code / Change Email',
-            style: TextStyle(
-              color: primaryColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

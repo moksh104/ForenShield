@@ -106,6 +106,7 @@ class AuthGuard {
         location == RouteConstants.register ||
         location == RouteConstants.otp ||
         location == RouteConstants.forgotPassword ||
+        location == RouteConstants.resetPassword ||
         location == RouteConstants.forgotPasswordSuccess;
   }
 

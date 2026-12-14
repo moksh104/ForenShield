@@ -19,6 +19,22 @@ abstract class AuthService {
     required String displayName,
   });
 
+  /// Requests a 6-digit password-reset OTP via `POST /forgot_password.php`.
+  Future<bool> forgotPassword({required String email});
+
+  /// Verifies a 6-digit OTP via `POST /verify_otp.php`.
+  Future<AuthResponseModel> verifyOtp({
+    required String email,
+    required String otpCode,
+  });
+
+  /// Completes a password reset via `POST /reset_password.php`.
+  Future<bool> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  });
+
   /// Invalidates the user session via `POST /logout.php`.
   Future<void> logout({String? refreshToken});
 
@@ -83,6 +99,95 @@ class ApiAuthService implements AuthService {
       }
 
       return AuthResponseModel.fromJson(data);
+    } on DioException catch (e) {
+      if (e.error != null) {
+        throw e.error!;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> forgotPassword({required String email}) async {
+    try {
+      final response = await _apiClient.post<Map<String, dynamic>>(
+        ApiEndpoints.forgotPassword,
+        data: {'email': email},
+      );
+
+      final data = response.data;
+      if (data == null) {
+        throw Exception('Invalid server response format.');
+      }
+
+      if (data.containsKey('error') && data['error'] != null) {
+        throw Exception(data['error'].toString());
+      }
+
+      return data['success'] == true;
+    } on DioException catch (e) {
+      if (e.error != null) {
+        throw e.error!;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AuthResponseModel> verifyOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    try {
+      final response = await _apiClient.post<Map<String, dynamic>>(
+        ApiEndpoints.verifyOtp,
+        data: {'email': email, 'otp_code': otpCode},
+      );
+
+      final data = response.data;
+      if (data == null) {
+        throw Exception('Invalid server response format.');
+      }
+
+      if (data.containsKey('error') && data['error'] != null) {
+        throw Exception(data['error'].toString());
+      }
+
+      return AuthResponseModel.fromJson(data);
+    } on DioException catch (e) {
+      if (e.error != null) {
+        throw e.error!;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _apiClient.post<Map<String, dynamic>>(
+        ApiEndpoints.resetPassword,
+        data: {
+          'email': email,
+          'reset_token': resetToken,
+          'new_password': newPassword,
+        },
+      );
+
+      final data = response.data;
+      if (data == null) {
+        throw Exception('Invalid server response format.');
+      }
+
+      if (data.containsKey('error') && data['error'] != null) {
+        throw Exception(data['error'].toString());
+      }
+
+      return data['success'] == true;
     } on DioException catch (e) {
       if (e.error != null) {
         throw e.error!;

@@ -3,7 +3,8 @@
   "description": "PHP REST API for ForenShield mobile authentication.",
   "require": {
     "firebase/php-jwt": "^6.10",
-    "cloudinary/cloudinary_php": "^2.10"
+    "cloudinary/cloudinary_php": "^2.10",
+    "phpmailer/phpmailer": "^7.5"
   },
   "autoload": {
     "psr-4": {

@@ -28,6 +28,13 @@ abstract class AuthRepository {
     required String otpCode,
   });
 
+  /// Resets the user's password after OTP verification.
+  Future<Result<bool>> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  });
+
   /// Invalidates the current user session.
   Future<Result<void>> logout({String? refreshToken});
 
@@ -79,6 +86,21 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     return _execute(
       () => _remoteDataSource.verifyOtp(email: email, otpCode: otpCode),
+    );
+  }
+
+  @override
+  Future<Result<bool>> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    return _execute(
+      () => _remoteDataSource.resetPassword(
+        email: email,
+        resetToken: resetToken,
+        newPassword: newPassword,
+      ),
     );
   }
 

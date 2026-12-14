@@ -9,16 +9,18 @@ import 'user_model.dart';
 class AuthResponseModel extends Equatable {
   final String accessToken;
   final String refreshToken;
+  final String? resetToken;
   final UserModel user;
 
   const AuthResponseModel({
     required this.accessToken,
     required this.refreshToken,
+    this.resetToken,
     required this.user,
   });
 
   @override
-  List<Object?> get props => [accessToken, refreshToken, user];
+  List<Object?> get props => [accessToken, refreshToken, resetToken, user];
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) {
     return AuthResponseModel(
@@ -26,6 +28,7 @@ class AuthResponseModel extends Equatable {
           .toString(),
       refreshToken: (json['refreshToken'] ?? json['refresh_token'] ?? '')
           .toString(),
+      resetToken: (json['resetToken'] ?? json['reset_token'])?.toString(),
       user: UserModel.fromJson((json['user'] as Map<String, dynamic>?) ?? json),
     );
   }
@@ -34,6 +37,7 @@ class AuthResponseModel extends Equatable {
     return {
       'accessToken': accessToken,
       'refreshToken': refreshToken,
+      if (resetToken != null) 'resetToken': resetToken,
       'user': user.toJson(),
     };
   }

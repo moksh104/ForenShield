@@ -6,9 +6,15 @@ import '../../../../core/theme/foren_theme.dart';
 /// Reusable 6-digit OTP Verification Field with clear focus states.
 class AuthOtpField extends StatefulWidget {
   final int length;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onCompleted;
 
-  const AuthOtpField({super.key, this.length = 6, this.onCompleted});
+  const AuthOtpField({
+    super.key,
+    this.length = 6,
+    this.onChanged,
+    this.onCompleted,
+  });
 
   @override
   State<AuthOtpField> createState() => _AuthOtpFieldState();
@@ -58,11 +64,13 @@ class _AuthOtpFieldState extends State<AuthOtpField> {
         _focusNodes[index - 1].requestFocus();
       }
     }
+    widget.onChanged?.call(_controllers.map((c) => c.text).join());
     setState(() {});
   }
 
   void _checkComplete() {
     final code = _controllers.map((c) => c.text).join();
+    widget.onChanged?.call(code);
     if (code.length == widget.length && widget.onCompleted != null) {
       widget.onCompleted!(code);
     }

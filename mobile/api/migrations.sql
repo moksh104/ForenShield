@@ -520,6 +520,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_xp_transactions_idempotency
     WHERE reference_id IS NOT NULL;
 
 -- ======================================
+-- Phase 4: Hardened Hashed OTP & Reset Flow
+-- ======================================
+ALTER TABLE IF EXISTS otp_codes
+    ALTER COLUMN otp_code TYPE VARCHAR(255);
+ALTER TABLE IF EXISTS otp_codes
+    ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE IF EXISTS otp_codes
+    ADD COLUMN IF NOT EXISTS verified_token_hash VARCHAR(64);
+ALTER TABLE IF EXISTS otp_codes
+    ADD COLUMN IF NOT EXISTS verified_expires_at TIMESTAMPTZ;
+
+-- ======================================
 -- Phase 19: Seed Quiz Data (Development Only)
 -- ======================================
 
