@@ -31,8 +31,11 @@ if (!$userId) {
 
 $caseId = $data['case_id'] ?? null;
 $index  = isset($data['selected_verdict_index']) ? (int)$data['selected_verdict_index'] : null;
+$selectedIndices = isset($data['selected_verdict_indices']) && is_array($data['selected_verdict_indices'])
+    ? array_values(array_unique(array_map('intval', $data['selected_verdict_indices'])))
+    : null;
 
-if (!$caseId || $index === null) {
+if (!$caseId || ($index === null && ($selectedIndices === null || empty($selectedIndices)))) {
     http_response_code(400);
     echo json_encode(['error' => 'Missing case_id or selected_verdict_index']);
     exit;
@@ -42,7 +45,7 @@ try {
     $db = getDb();
 
     // 1. Fetch the verdict answer key from the database
-    $stmt = $db->prepare("SELECT id, correct_option_index, xp_reward FROM verdicts WHERE case_id = :case_id LIMIT 1");
+    $stmt = $db->prepare("SELECT id, options, correct_option_index, explanation_text, xp_reward FROM verdicts WHERE case_id = :case_id LIMIT 1");
     $stmt->execute(['case_id' => $caseId]);
     $verdict = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -53,8 +56,21 @@ try {
     }
 
     // 2. Server-side evaluation — NEVER trust client-supplied score
-    $isCorrect = ((int)$verdict['correct_option_index'] === $index);
-    $score     = $isCorrect ? 100 : 40;
+    $correctIdx = (int)$verdict['correct_option_index'];
+    if ($selectedIndices !== null && count($selectedIndices) > 1) {
+        // Multi-factor verdict partial credit
+        $expectedFactors = [$correctIdx];
+        $matched = count(array_intersect($selectedIndices, $expectedFactors));
+        $extraWrong = max(0, count($selectedIndices) - $matched);
+        $rawRatio = ($matched / count($expectedFactors)) - ($extraWrong * 0.25);
+        $score = (int)max(0, min(100, round($rawRatio * 100)));
+        $isCorrect = ($score === 100);
+    } else {
+        $chosen = $index !== null ? $index : (int)$selectedIndices[0];
+        $isCorrect = ($chosen === $correctIdx);
+        $score     = $isCorrect ? 100 : 0;
+    }
+    $verdictStatus = $isCorrect ? 'CORRECT' : ($score > 0 ? 'PARTIAL' : 'INCORRECT');
     $progress  = $isCorrect ? 1.0 : 0.8;
     $status    = $isCorrect ? 'Completed' : 'Failed';
 
@@ -90,8 +106,10 @@ try {
     }
 
     echo json_encode([
+        'verdict_status'   => $verdictStatus,
         'score'            => $score,
         'is_correct'       => $isCorrect,
+        'explanation_text' => $verdict['explanation_text'] ?? '',
         'xp_earned'        => $xpResult['xp_added'],
         'bonus_xp'         => $xpResult['bonus_xp'],
         'was_duplicate'    => $xpResult['duplicate'],

@@ -740,13 +740,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Text(
-                              '${c.evidenceList.isNotEmpty ? c.evidenceList.length : (c.title.contains("USB")
-                                        ? 5
-                                        : c.title.contains("Phishing")
-                                        ? 6
-                                        : c.title.contains("Network")
-                                        ? 7
-                                        : 5)} Evidence Items',
+                              '${c.effectiveEvidenceCount} Evidence Items',
                               style: TextStyle(
                                 color: textSecondary,
                                 fontSize: 11,

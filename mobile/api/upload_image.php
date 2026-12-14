@@ -2,11 +2,10 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/cloudinary_helper.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
-use Cloudinary\Configuration\Configuration;
-use Cloudinary\Api\Upload\UploadApi;
 
 $authorization = '';
 $headers = getallheaders();
@@ -64,22 +63,19 @@ $fileTmpPath = $_FILES['image']['tmp_name'];
 $folder = $_POST['folder'] ?? 'forenshield/general';
 
 try {
-    Configuration::instance([
-      'cloud' => [
-        'cloud_name' => CLOUDINARY_CLOUD_NAME, 
-        'api_key' => CLOUDINARY_API_KEY, 
-        'api_secret' => CLOUDINARY_API_SECRET],
-      'url' => [
-        'secure' => true]]);
+    $upload = cloudinarySignedRequest(
+        'auto',
+        'upload',
+        [
+            'folder' => $folder,
+            'overwrite' => true,
+        ],
+        $fileTmpPath,
+        $mimeType
+    );
 
-    $upload = (new UploadApi())->upload($fileTmpPath, [
-        'folder' => $folder,
-        'overwrite' => true,
-        'resource_type' => 'auto'
-    ]);
-
-    $url = $upload['secure_url'] ?? $upload['url'];
-    $publicId = $upload['public_id'];
+    $url = $upload['secure_url'] ?? ($upload['url'] ?? '');
+    $publicId = $upload['public_id'] ?? '';
 
     echo json_encode([
         'success' => true,

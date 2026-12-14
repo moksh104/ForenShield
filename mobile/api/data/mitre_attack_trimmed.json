@@ -1,0 +1,137 @@
+[
+  {
+    "id": "T1566",
+    "name": "Phishing",
+    "tactic": "initial-access",
+    "description": "Adversaries may send phishing messages to gain access to victim systems via malicious attachments or spoofed credential links.",
+    "platforms": ["Windows", "macOS", "Linux", "SaaS", "Office Suite"],
+    "detection": "Analyze email headers, SPF/DKIM/DMARC records, typosquatted sender domains, and URL detonation sandboxes.",
+    "mitigation": "Enforce phishing-resistant MFA, email authentication filtering, and security awareness training."
+  },
+  {
+    "id": "T1566.002",
+    "name": "Spearphishing Link",
+    "tactic": "initial-access",
+    "description": "Adversaries may send spearphishing messages with a malicious link to solicit credentials or trigger drive-by exploitation.",
+    "platforms": ["Windows", "macOS", "Linux", "SaaS", "Office Suite"],
+    "detection": "Inspect DNS query logs, web proxy click telemetry, and newly registered lookalike domains.",
+    "mitigation": "Block newly registered lookalike domains, rewrite suspicious URLs, and enforce FIDO2 authentication."
+  },
+  {
+    "id": "T1078",
+    "name": "Valid Accounts",
+    "tactic": "defense-evasion, persistence, privilege-escalation, initial-access",
+    "description": "Adversaries may obtain and abuse credentials of existing accounts as a means of gaining initial access or persistence.",
+    "platforms": ["Windows", "macOS", "Linux", "Azure AD", "SaaS"],
+    "detection": "Monitor anomalous geolocation, unfamiliar ASNs, impossible travel logins, and missing MFA challenges.",
+    "mitigation": "Enforce hardware-backed MFA, conditional access policies, and credential rotation."
+  },
+  {
+    "id": "T1059",
+    "name": "Command and Scripting Interpreter",
+    "tactic": "execution",
+    "description": "Adversaries may abuse command and script interpreters to execute commands, scripts, or binaries.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Enable PowerShell Script Block Logging, process creation telemetry (Event ID 4688), and audit command-line arguments.",
+    "mitigation": "Restrict script execution policies, constrain PowerShell language mode, and apply application allowlisting."
+  },
+  {
+    "id": "T1059.001",
+    "name": "PowerShell",
+    "tactic": "execution",
+    "description": "Adversaries may abuse PowerShell commands and scripts for execution of encoded payloads and fileless malware.",
+    "platforms": ["Windows"],
+    "detection": "Monitor Event IDs 4103/4104, encoded command flags (-enc), and anomalous child processes.",
+    "mitigation": "Enable Constrained Language Mode and sign approved enterprise PowerShell scripts."
+  },
+  {
+    "id": "T1003",
+    "name": "OS Credential Dumping",
+    "tactic": "credential-access",
+    "description": "Adversaries may attempt to dump credentials from memory or OS credential stores such as LSASS or SAM.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Detect unexpected open process handles to lsass.exe, minidump artifacts, and registry hive saves.",
+    "mitigation": "Enable Credential Guard, LSA protection (RunAsPPL), and restrict SeDebugPrivilege."
+  },
+  {
+    "id": "T1055",
+    "name": "Process Injection",
+    "tactic": "defense-evasion, privilege-escalation",
+    "description": "Adversaries may inject code into processes to evade process-based defenses and elevate privileges.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Monitor VirtualAllocEx, WriteProcessMemory, CreateRemoteThread, and unbacked executable memory regions.",
+    "mitigation": "Deploy EDR behavioral monitoring and exploit protection mitigations."
+  },
+  {
+    "id": "T1486",
+    "name": "Data Encrypted for Impact",
+    "tactic": "impact",
+    "description": "Adversaries may encrypt data on target systems or on large numbers of systems in a network to interrupt availability.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Alert on high-volume rapid file renames, entropy spikes, and shadow copy deletion commands.",
+    "mitigation": "Maintain immutable offline backups and restrict administrative lateral movement."
+  },
+  {
+    "id": "T1071",
+    "name": "Application Layer Protocol",
+    "tactic": "command-and-control",
+    "description": "Adversaries may communicate using OSI application layer protocols such as HTTPS or DNS to blend command-and-control traffic.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Analyze periodic beaconing intervals, JA3/JA4 TLS fingerprints, and rare external destinations.",
+    "mitigation": "Inspect egress traffic via TLS proxy and block uncategorized outbound destinations."
+  },
+  {
+    "id": "T1110",
+    "name": "Brute Force",
+    "tactic": "credential-access",
+    "description": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or hashes are obtained.",
+    "platforms": ["Windows", "macOS", "Linux", "SaaS"],
+    "detection": "Track repeated authentication failures (Event ID 4625) across distributed IP addresses.",
+    "mitigation": "Enforce account lockout rate limits, strong passwords, and MFA."
+  },
+  {
+    "id": "T1021",
+    "name": "Remote Services",
+    "tactic": "lateral-movement",
+    "description": "Adversaries may use valid accounts to log into a service accepting remote connections such as RDP, SSH, or SMB.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Audit Event ID 4624 Type 3/10 logons between workstations and jump-host segmentation alerts.",
+    "mitigation": "Restrict lateral RDP/SMB with host firewall rules and privileged access workstations."
+  },
+  {
+    "id": "T1547",
+    "name": "Boot or Logon Autostart Execution",
+    "tactic": "persistence, privilege-escalation",
+    "description": "Adversaries may configure system settings to automatically execute a program during system boot or logon.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Monitor Registry Run/RunOnce keys, Startup folders, and scheduled task creations.",
+    "mitigation": "Restrict registry and startup folder permissions and audit autorun locations."
+  },
+  {
+    "id": "T1048",
+    "name": "Exfiltration Over Alternative Protocol",
+    "tactic": "exfiltration",
+    "description": "Adversaries may steal data by exfiltrating it over a different protocol than their primary command-and-control channel.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Inspect large outbound DNS TXT queries, ICMP payloads, and unusual protocol transfers.",
+    "mitigation": "Enforce egress filtering, DLP inspection, and DNS anomaly monitoring."
+  },
+  {
+    "id": "T1082",
+    "name": "System Information Discovery",
+    "tactic": "discovery",
+    "description": "An adversary may attempt to get detailed information about the operating system and hardware.",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "detection": "Monitor execution chains invoking systeminfo, uname, hostname, and sw_vers shortly after initial execution.",
+    "mitigation": "Detect discovery sequences via EDR process tree correlation."
+  },
+  {
+    "id": "T1098",
+    "name": "Account Manipulation",
+    "tactic": "persistence",
+    "description": "Adversaries may manipulate accounts to maintain access to victim systems, such as modifying MFA devices or inbox rules.",
+    "platforms": ["Windows", "Linux", "SaaS", "Office Suite"],
+    "detection": "Alert on new MFA factor enrollments, OAuth consent grants, and suspicious mail forwarding rules.",
+    "mitigation": "Require step-up authentication for MFA changes and audit OAuth app permissions."
+  }
+]

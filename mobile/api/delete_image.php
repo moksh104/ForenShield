@@ -2,11 +2,10 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/cloudinary_helper.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
-use Cloudinary\Configuration\Configuration;
-use Cloudinary\Api\Admin\AdminApi;
 
 $authorization = '';
 $headers = getallheaders();
@@ -46,16 +45,14 @@ if (!$publicId) {
 }
 
 try {
-    Configuration::instance([
-      'cloud' => [
-        'cloud_name' => CLOUDINARY_CLOUD_NAME, 
-        'api_key' => CLOUDINARY_API_KEY, 
-        'api_secret' => CLOUDINARY_API_SECRET],
-      'url' => [
-        'secure' => true]]);
-
-    $adminApi = new AdminApi();
-    $result = $adminApi->deleteAssets($publicId);
+    $result = cloudinarySignedRequest(
+        'image',
+        'destroy',
+        [
+            'invalidate' => true,
+            'public_id' => $publicId,
+        ]
+    );
 
     echo json_encode([
         'success' => true,

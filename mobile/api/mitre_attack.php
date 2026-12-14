@@ -36,6 +36,7 @@ const MITRE_STIX_URL = 'https://raw.githubusercontent.com/mitre-attack/attack-st
 const CACHE_TTL = 86400; // 24 hours
 $cacheFile = sys_get_temp_dir() . '/forenshield_mitre_cache.json';
 $cacheMetaFile = sys_get_temp_dir() . '/forenshield_mitre_meta.json';
+$localSeedFile = __DIR__ . '/data/mitre_attack_trimmed.json';
 
 // Allow parsing of the large STIX file
 ini_set('memory_limit', '512M');
@@ -54,7 +55,9 @@ function fetchAndParseStix(): ?array {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_ENCODING       => '',
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 5,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT      => 'ForenShield/1.0 (MITRE STIX Parser; contact@forenshield.app)',
         CURLOPT_HTTPHEADER     => ['Accept: application/json'],
@@ -160,7 +163,18 @@ if (!$fromCache) {
         $techniques = json_decode($rawCache, true);
         $fromCache = true;
         error_log("[mitre] Served stale cache due to fetch failure.");
-    } else {
+    } elseif (file_exists($localSeedFile)) {
+        // Fallback to shipped trimmed local MITRE ATT&CK JSON
+        $rawSeed = file_get_contents($localSeedFile);
+        $techniques = json_decode($rawSeed, true);
+        if (is_array($techniques)) {
+            $fromCache = true;
+            $cacheAge = 0;
+            @file_put_contents($cacheFile, json_encode($techniques), LOCK_EX);
+            error_log("[mitre] Served bundled trimmed local MITRE dataset after upstream failure.");
+        }
+    }
+    if (!$fromCache) {
         http_response_code(503);
         echo json_encode([
             'success' => false,

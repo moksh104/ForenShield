@@ -47,6 +47,7 @@ class CaseModel extends InvestigationEntity {
     required super.status,
     required super.assignedDate,
     required super.progress,
+    super.evidenceCount,
     required List<EvidenceModel> super.evidenceList,
     required List<TimelineEventModel> super.timeline,
     required List<SuspectModel> super.suspects,
@@ -66,6 +67,7 @@ class CaseModel extends InvestigationEntity {
       status: json['status'] as String? ?? 'Open',
       assignedDate: json['assigned_date'] as String? ?? '',
       progress: (json['progress'] as num?)?.toDouble() ?? 0.0,
+      evidenceCount: (json['evidence_count'] as num?)?.toInt(),
       evidenceList:
           (json['evidence_list'] as List<dynamic>?)
               ?.map((e) => EvidenceModel.fromJson(e as Map<String, dynamic>))
@@ -106,6 +108,7 @@ class CaseModel extends InvestigationEntity {
       'status': status,
       'assigned_date': assignedDate,
       'progress': progress,
+      'evidence_count': effectiveEvidenceCount,
       'evidence_list': evidenceList
           .map((e) => (e as EvidenceModel).toJson())
           .toList(),

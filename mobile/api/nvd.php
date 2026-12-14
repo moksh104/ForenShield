@@ -34,7 +34,7 @@ try {
 
 const NVD_BASE_URL     = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const CACHE_TTL        = 1800;   // 30 minutes
-const NVD_TIMEOUT      = 20;     // seconds per request
+const NVD_TIMEOUT      = 5;      // seconds per request (strict 5s HTTP timeout)
 const NVD_RATE_SLEEP   = 6;      // seconds between NVD requests (rate-limit safety)
 const RECENT_CVE_COUNT = 5;      // recent CVEs to return
 
@@ -79,7 +79,7 @@ function nvdRequest(array $params): ?array {
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS      => 3,
         CURLOPT_TIMEOUT        => NVD_TIMEOUT,
-        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT      => 'ForenShield/1.0 (NVD CVE Client; contact@forenshield.app)',
         CURLOPT_HTTPHEADER     => ['Accept: application/json'],

@@ -462,11 +462,11 @@ VALUES ('les_101', 'mod_1', 'Digital Forensics Acquisition Techniques', 20, 'tex
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO cases (id, case_code, title, description, priority, difficulty, status, assigned_date)
-VALUES ('case_101', 'Case #01', 'USB Forensics Investigation', 'A suspicious USB drive was found.', 'Medium', 'Beginner', 'In Progress', '2026-04-24')
+VALUES ('case_101', 'FSC-101', 'Suspicious Account Login', 'An employee account authenticated from an unrecognized external IP after receiving a spoofed corporate sign-in link.', 'Medium', 'Beginner', 'Open', '2026-09-20')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO evidence (id, case_id, title, evidence_type, content_text, evidence_timestamp)
-VALUES ('ev_001', 'case_101', 'Suspicious USB Dump Log', 'log', 'USB Mass Storage Device Attached', '2026-04-24 14:02 UTC')
+VALUES ('ev_101_1', 'case_101', 'Authentication Log Extract', 'log', 'Successful SSO login from external ASN after typosquatted phishing redirect.', '2026-09-20 09:14 UTC')
 ON CONFLICT (id) DO NOTHING;
 
 -- ======================================

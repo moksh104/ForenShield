@@ -102,14 +102,14 @@ WITH
   acts AS (
     SELECT COALESCE(json_agg(json_build_object(
       'id', x.id,
-      'title', x.action,
+      'title', COALESCE(NULLIF(x.reason, ''), x.action),
       'subtitle', x.source_module,
       'timestamp', x.created_at,
       'type', x.event_type,
       'icon_name', 'star'
     )), '[]'::json) AS items
     FROM (
-      SELECT id, action, source_module, created_at, event_type
+      SELECT id, action, reason, source_module, created_at, event_type
       FROM xp_transactions
       WHERE user_id = :user_id
       ORDER BY created_at DESC

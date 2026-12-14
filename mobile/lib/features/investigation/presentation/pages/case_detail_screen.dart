@@ -121,9 +121,35 @@ class _CaseDetailScreenState extends ConsumerState<CaseDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        ThreatLevelBadge(priority: caseDetail.priority),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ThreatLevelBadge(priority: caseDetail.priority),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: foren.surfaceRaised1,
+                                borderRadius: AppRadius.borderRadiusSm,
+                                border: Border.all(color: foren.borderSubtle),
+                              ),
+                              child: Text(
+                                caseDetail.difficulty,
+                                style: TextStyle(
+                                  color: foren.textSecondary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                         Text(
-                          'ASSIGNED: ',
+                          'ASSIGNED: ${caseDetail.assignedDate.isNotEmpty ? caseDetail.assignedDate : 'TBD'}',
                           style: TextStyle(
                             color: foren.textSecondary,
                             fontSize: 11,

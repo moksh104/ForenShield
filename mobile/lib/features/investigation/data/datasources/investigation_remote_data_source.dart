@@ -188,7 +188,6 @@ class InvestigationRemoteDataSource {
             'Corrupted partition table',
             'Normal documents only',
           ],
-          correctOptionIndex: 0,
           explanationText:
               'Autorun.inf was configured to launch an obfuscated payload.',
           xpReward: 300,

@@ -242,7 +242,7 @@ class _VerdictScreenState extends ConsumerState<VerdictScreen> {
                             const SizedBox(height: AppSpacing.md),
                             Text(
                               isCorrect
-                                  ? 'CASE SOLVED SUCCESSFULLY'
+                                  ? 'CORRECT — CASE SOLVED'
                                   : 'VERDICT INCORRECT',
                               style: TextStyle(
                                 color: isCorrect
@@ -295,7 +295,9 @@ class _VerdictScreenState extends ConsumerState<VerdictScreen> {
                                 ),
                               ),
                               child: Text(
-                                verdict?.explanationText ?? '',
+                                (vr?.explanationText.isNotEmpty ?? false)
+                                    ? vr!.explanationText
+                                    : (verdict?.explanationText ?? ''),
                                 style: TextStyle(
                                   color: theme.colorScheme.onSurface,
                                   fontSize: 13,
@@ -320,7 +322,7 @@ class _VerdictScreenState extends ConsumerState<VerdictScreen> {
                                       ),
                                     ),
                                     child: Text(
-                                      'LABORATORY',
+                                      'Back to Lab',
                                       style: TextStyle(
                                         color: theme.colorScheme.onSurface,
                                         fontWeight: FontWeight.w700,

@@ -6,7 +6,6 @@ class VerdictModel extends VerdictEntity {
     required super.caseId,
     required super.summaryText,
     required super.options,
-    required super.correctOptionIndex,
     required super.explanationText,
     required super.xpReward,
   });
@@ -21,7 +20,6 @@ class VerdictModel extends VerdictEntity {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
-      correctOptionIndex: json['correct_option_index'] as int? ?? 0,
       explanationText: json['explanation_text'] as String? ?? '',
       xpReward: json['xp_reward'] as int? ?? 500,
     );
@@ -33,7 +31,6 @@ class VerdictModel extends VerdictEntity {
       'case_id': caseId,
       'summary_text': summaryText,
       'options': options,
-      'correct_option_index': correctOptionIndex,
       'explanation_text': explanationText,
       'xp_reward': xpReward,
     };

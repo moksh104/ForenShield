@@ -116,13 +116,12 @@ foreach ($timelineRaw as $tRow) {
     ];
 }
 
-// 4. Fetch Verdict
+// 4. Fetch Verdict (never expose answer key to client)
 $stmtVd = $db->prepare("
 SELECT 
     id, 
     summary_text, 
     options, 
-    correct_option_index, 
     explanation_text, 
     xp_reward
 FROM verdicts
@@ -139,7 +138,6 @@ if ($verdictRaw) {
         'case_id' => $caseId,
         'summary_text' => $verdictRaw['summary_text'],
         'options' => $verdictRaw['options'] ? json_decode($verdictRaw['options'], true) : [],
-        'correct_option_index' => (int)$verdictRaw['correct_option_index'],
         'explanation_text' => $verdictRaw['explanation_text'],
         'xp_reward' => (int)$verdictRaw['xp_reward']
     ];

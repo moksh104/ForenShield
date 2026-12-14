@@ -38,6 +38,7 @@ class InvestigationEntity extends Equatable {
   final String status; // 'Open' | 'In Progress' | 'Solved'
   final String assignedDate;
   final double progress;
+  final int? evidenceCount;
   final List<EvidenceEntity> evidenceList;
   final List<TimelineEventEntity> timeline;
   final List<SuspectEntity> suspects;
@@ -55,6 +56,7 @@ class InvestigationEntity extends Equatable {
     required this.status,
     required this.assignedDate,
     required this.progress,
+    this.evidenceCount,
     required this.evidenceList,
     required this.timeline,
     required this.suspects,
@@ -64,6 +66,9 @@ class InvestigationEntity extends Equatable {
   });
 
   bool get isSolved => status.toLowerCase() == 'solved' || progress >= 1.0;
+
+  int get effectiveEvidenceCount =>
+      evidenceList.isNotEmpty ? evidenceList.length : (evidenceCount ?? 0);
 
   InvestigationEntity copyWith({
     String? status,
@@ -82,6 +87,7 @@ class InvestigationEntity extends Equatable {
       status: status ?? this.status,
       assignedDate: assignedDate,
       progress: progress ?? this.progress,
+      evidenceCount: evidenceCount,
       evidenceList: evidenceList ?? this.evidenceList,
       timeline: timeline ?? this.timeline,
       suspects: suspects,
@@ -102,6 +108,7 @@ class InvestigationEntity extends Equatable {
     status,
     assignedDate,
     progress,
+    evidenceCount,
     evidenceList,
     timeline,
     suspects,

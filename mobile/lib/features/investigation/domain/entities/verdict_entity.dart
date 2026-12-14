@@ -6,7 +6,6 @@ class VerdictEntity extends Equatable {
   final String caseId;
   final String summaryText;
   final List<String> options;
-  final int correctOptionIndex;
   final String explanationText;
   final int xpReward;
 
@@ -15,7 +14,6 @@ class VerdictEntity extends Equatable {
     required this.caseId,
     required this.summaryText,
     required this.options,
-    required this.correctOptionIndex,
     required this.explanationText,
     required this.xpReward,
   });
@@ -26,7 +24,6 @@ class VerdictEntity extends Equatable {
     caseId,
     summaryText,
     options,
-    correctOptionIndex,
     explanationText,
     xpReward,
   ];

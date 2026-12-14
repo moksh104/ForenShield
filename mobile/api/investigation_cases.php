@@ -54,7 +54,8 @@ SELECT
     c.status as case_status, 
     c.assigned_date, 
     c.notes, 
-    c.objectives, 
+    c.objectives,
+    (SELECT COUNT(*) FROM evidence e WHERE e.case_id = c.id) AS evidence_count,
     ucp.progress,
     ucp.is_solved,
     ucp.status as user_status
@@ -82,6 +83,7 @@ foreach ($casesRaw as $row) {
         'status' => $row['case_status'] ?? 'Open',
         'assigned_date' => $row['assigned_date'] ?? '',
         'progress' => $progress,
+        'evidence_count' => (int)($row['evidence_count'] ?? 0),
         'evidence_list' => [],
         'timeline' => [],
         'suspects' => [],
