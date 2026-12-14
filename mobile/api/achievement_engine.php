@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/user_stats.php';
 
 /**
  * ForenShield — Production Achievement Engine
@@ -65,21 +66,23 @@ function evaluateAchievements(PDO $pdo, int $userId, array $stats): array
         }
     }
 
-    // Level up check
+    // Level up check — single canonical threshold/rank definition
     $xp = (int)($stats['total_xp'] ?? 0);
-    $levelThresholds = [2 => 250, 3 => 500, 4 => 1000, 5 => 2500, 6 => 5000];
-    foreach ($levelThresholds as $lvl => $thresh) {
-        // Only notify if exactly matching threshold area (simple check for recent level up)
-        if ($xp >= $thresh && $xp < $thresh + 200) {
-            $checkNotif = $pdo->prepare("SELECT id FROM notifications WHERE user_id = :uid AND title = :title AND created_at > NOW() - INTERVAL '1 day'");
-            $titleStr = "⬆️ Level $lvl Reached!";
+    foreach (getProgressionThresholds() as $tier) {
+        $lvl = (int)$tier['level'];
+        $thresh = (int)$tier['xp'];
+        if ($lvl <= 1) continue;
+        if ($xp >= $thresh) {
+            $rankName = getRankTitleForLevel($lvl);
+            $titleStr = "Level $lvl reached";
+            $checkNotif = $pdo->prepare("SELECT id FROM notifications WHERE user_id = :uid AND title = :title LIMIT 1");
             $checkNotif->execute(['uid' => $userId, 'title' => $titleStr]);
             if (!$checkNotif->fetch()) {
                 $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (:uid, :title, :message, 'level_up')")
                     ->execute([
                         'uid' => $userId,
                         'title' => $titleStr,
-                        'message' => "Congratulations! You've reached Level $lvl."
+                        'message' => "Congratulations! You've reached Level $lvl ($rankName) with $xp XP."
                     ]);
             }
         }

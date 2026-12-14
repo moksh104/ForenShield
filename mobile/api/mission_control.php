@@ -3,6 +3,7 @@
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/rank_service.php';
+require_once __DIR__ . '/lib/user_stats.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
@@ -139,9 +140,9 @@ WITH
     LIMIT 1
   ),
   active_case AS (
-    SELECT ic.id as case_id, ic.title as case_title, ic.category as case_type, COALESCE(ucp.status, 'IN PROGRESS') as case_status
+    SELECT ic.id as case_id, ic.title as case_title, ic.difficulty as case_type, COALESCE(ucp.status, 'IN PROGRESS') as case_status
     FROM user_case_progress ucp
-    JOIN investigation_cases ic ON ucp.case_id = ic.id
+    JOIN cases ic ON ucp.case_id = ic.id
     WHERE ucp.user_id = :user_id AND ucp.is_solved = FALSE
     ORDER BY ucp.completed_at DESC NULLS LAST
     LIMIT 1
@@ -173,22 +174,15 @@ $row = $stmt->fetch(PDO::FETCH_ASSOC);
 // If user has no leaderboard_stats record yet, lazily ensure it
 if ($row['total_xp'] === null) {
     ensureLeaderboardEntry($db, (int)$userId, $row['full_name'] ?? '');
-    $totalXp = 0;
-} else {
-    $totalXp = (int)$row['total_xp'];
 }
 
-$userName = !empty($row['full_name']) ? $row['full_name'] : 'Agent Specialist';
-$avatarUrl = $row['avatar_url'] ?? '';
-
-// Level & Rank calculations in memory (0ms)
-$level = getLevelForXp($totalXp);
-$nextLevelXp = $level * 500;
-$rankTitle = 'Trainee';
-if ($level >= 5) $rankTitle = 'Senior Analyst';
-elseif ($level == 4) $rankTitle = 'Specialist';
-elseif ($level == 3) $rankTitle = 'Investigator';
-elseif ($level == 2) $rankTitle = 'Analyst';
+$stats = getUserStats($db, (int)$userId);
+$userName = $stats['name'];
+$avatarUrl = $stats['avatarUrl'] ?? '';
+$totalXp = $stats['totalXp'];
+$level = $stats['level'];
+$nextLevelXp = $stats['nextLevelXp'];
+$rankTitle = $stats['rank'];
 
 // Badges, Notifications, Activities from JSON aggregation
 $badges = json_decode($row['badges'] ?? '[]', true) ?: [];
@@ -203,7 +197,20 @@ for ($i = 6; $i >= 0; $i--) {
     $dailyXpArray[] = isset($dailyXpRaw[$dateKey]) ? (double)$dailyXpRaw[$dateKey] : 0.0;
 }
 
-$courseCompletionPct = $row['active_course_progress'] !== null ? ((float)$row['active_course_progress'] / 100.0) : 0.0;
+$courseCompletionPct = $row['active_course_progress'] !== null
+    ? ((float)$row['active_course_progress'] / 100.0)
+    : 0.0;
+
+$activeCaseEvidenceCount = 0;
+if (!empty($row['active_case_id'])) {
+    $evCountStmt = $db->prepare('SELECT COUNT(*) FROM evidence WHERE case_id = :cid');
+    $evCountStmt->execute(['cid' => $row['active_case_id']]);
+    $activeCaseEvidenceCount = (int)$evCountStmt->fetchColumn();
+}
+
+$threatLevel = $stats['casesSolved'] > 0
+    ? ($stats['securityScore'] >= 70 ? 'LOW' : 'MODERATE')
+    : 'ACTIVE';
 
 $response = [
     'user_name' => $userName,
@@ -212,42 +219,45 @@ $response = [
     'xp_points' => $totalXp,
     'user_level' => $level,
     'next_level_xp' => $nextLevelXp,
-    
-    // Explicitly un-fabricated properties
-    'overall_threat_level' => 'UNKNOWN',
-    'security_score' => 0,
-    'today_risk_message' => 'Operational Ready',
-    
+    'xp_to_next_level' => $stats['xpToNextLevel'],
+    'next_rank' => $stats['nextRank'],
+    'current_streak' => $stats['streak'],
+
+    'overall_threat_level' => $threatLevel,
+    'security_score' => $stats['securityScore'],
+    'today_risk_message' => $stats['streak'] > 0 ? 'Streak Active · Keep Investigating' : 'Operational Ready',
+
     // Missions
     'current_mission_title' => '',
     'mission_estimated_minutes' => 0,
     'mission_difficulty' => '',
     'mission_progress' => 0.0,
     'is_mission_completed' => false,
-    
+
     // Course progress
-    'current_course_title' => $row['active_course_title'] ?? 'Digital Forensics Fundamentals',
+    'current_course_title' => $row['active_course_title'] ?? '',
     'current_module_title' => 'Core Curriculum',
     'course_completion_percentage' => $courseCompletionPct,
-    'course_time_remaining' => '',
-    
+    'course_time_remaining' => $stats['learningMinutes'] > 0 ? ($stats['learningMinutes'] . 'm learned') : '',
+
     // Active Case
     'active_case_id' => (string)($row['active_case_id'] ?? ''),
     'active_case_title' => $row['active_case_title'] ?? '',
     'active_case_type' => $row['active_case_type'] ?? '',
-    'evidence_count' => 0,
+    'evidence_count' => $activeCaseEvidenceCount > 0 ? $activeCaseEvidenceCount : $stats['evidenceFound'],
     'case_status' => $row['active_case_status'] ?? 'PENDING',
-    
+
     'completed_objectives' => 0,
     'total_objectives' => 0,
-    
+
     // Real aggregated stats
     'weekly_courses_completed' => (int)($row['weekly_courses'] ?? 0),
     'weekly_cases_solved' => (int)($row['weekly_cases'] ?? 0),
-    'weekly_hours_practiced' => 0.0,
+    'weekly_hours_practiced' => round(($stats['learningMinutes'] + $stats['investigationMinutes']) / 60.0, 1),
     'weekly_xp_earned' => (int)($row['weekly_xp'] ?? 0),
     'daily_xp_data' => $dailyXpArray,
-    
+    'user_stats' => $stats,
+
     'achievements' => $badges,
     'notifications' => $notifs,
     'recent_activities' => $activities

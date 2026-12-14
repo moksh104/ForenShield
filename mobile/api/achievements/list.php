@@ -11,6 +11,7 @@
 
 require_once __DIR__ . '/../cors.php';
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../lib/user_stats.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
@@ -48,10 +49,15 @@ $searchQuery = $_GET['search'] ?? '';
 $pdo = getDb();
 
 try {
-    // 1. Fetch user's leaderboard_stats to compute progress dynamically
+    // 1. Fetch user's leaderboard_stats + canonical user_stats to compute progress dynamically
     $statsStmt = $pdo->prepare("SELECT * FROM leaderboard_stats WHERE user_id = :uid");
     $statsStmt->execute(['uid' => $authUserId]);
     $stats = $statsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $userStats = getUserStats($pdo, (int)$authUserId);
+    $stats['total_xp'] = $userStats['totalXp'];
+    $stats['current_streak'] = $userStats['streak'];
+    $stats['investigations_completed'] = $userStats['casesSolved'];
+    $stats['courses_completed'] = $userStats['coursesCompleted'];
 
     // 2. Build query
     $whereClauses = [];
@@ -131,6 +137,7 @@ try {
 
     echo json_encode([
         'achievements' => $formatted,
+        'user_stats' => $userStats,
         'page' => $page,
         'limit' => $limit
     ]);

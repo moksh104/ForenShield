@@ -63,6 +63,7 @@ class ApiEndpoints {
   // ── Mission Control ────────────────────────────────────────────────────────
 
   static const String missionControl = '/mission_control.php';
+  static const String recentActivity = '/recent_activity.php';
 
   // ── Investigation ──────────────────────────────────────────────────────────
 

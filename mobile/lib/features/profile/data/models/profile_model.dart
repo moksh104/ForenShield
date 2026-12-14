@@ -7,16 +7,30 @@ class UserStatsModel extends UserStatsEntity {
     required super.coursesCompleted,
     required super.currentStreakDays,
     required super.securityScore,
+    super.coursesEnrolled = 0,
+    super.lessonsCompleted = 0,
+    super.evidenceFound = 0,
+    super.badgesEarned = 0,
+    super.learningMinutes = 0,
+    super.investigationMinutes = 0,
+    super.overallProgress = 0,
   });
 
   factory UserStatsModel.fromJson(Map<String, dynamic> json) {
     return UserStatsModel(
       totalLearningHours:
-          (json['total_learning_hours'] as num?)?.toDouble() ?? 24.5,
-      casesSolved: json['cases_solved'] as int? ?? 12,
-      coursesCompleted: json['courses_completed'] as int? ?? 4,
-      currentStreakDays: json['current_streak_days'] as int? ?? 7,
-      securityScore: json['security_score'] as int? ?? 88,
+          (json['total_learning_hours'] as num?)?.toDouble() ?? 0.0,
+      casesSolved: json['cases_solved'] as int? ?? 0,
+      coursesCompleted: json['courses_completed'] as int? ?? 0,
+      currentStreakDays: json['current_streak_days'] as int? ?? 0,
+      securityScore: json['security_score'] as int? ?? 0,
+      coursesEnrolled: json['courses_enrolled'] as int? ?? 0,
+      lessonsCompleted: json['lessons_completed'] as int? ?? 0,
+      evidenceFound: json['evidence_found'] as int? ?? 0,
+      badgesEarned: json['badges_earned'] as int? ?? 0,
+      learningMinutes: json['learning_minutes'] as int? ?? 0,
+      investigationMinutes: json['investigation_minutes'] as int? ?? 0,
+      overallProgress: json['overall_progress'] as int? ?? 0,
     );
   }
 
@@ -27,6 +41,13 @@ class UserStatsModel extends UserStatsEntity {
       'courses_completed': coursesCompleted,
       'current_streak_days': currentStreakDays,
       'security_score': securityScore,
+      'courses_enrolled': coursesEnrolled,
+      'lessons_completed': lessonsCompleted,
+      'evidence_found': evidenceFound,
+      'badges_earned': badgesEarned,
+      'learning_minutes': learningMinutes,
+      'investigation_minutes': investigationMinutes,
+      'overall_progress': overallProgress,
     };
   }
 }
@@ -110,26 +131,55 @@ class ProfileModel extends ProfileEntity {
     required super.accountStatus,
     required super.level,
     required super.nextLevelXp,
+    super.xpToNextLevel = 0,
+    super.nextRank,
     required UserStatsModel super.stats,
     required List<AchievementBadgeModel> super.badges,
     required List<XpHistoryItemModel> super.xpHistory,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
+    final rawUserStats = json['user_stats'] as Map<String, dynamic>?;
+    final rawStats = json['stats'] as Map<String, dynamic>?;
+    final mergedStats = <String, dynamic>{
+      ...?rawStats,
+      if (rawUserStats != null) ...{
+        'courses_enrolled': rawUserStats['coursesEnrolled'],
+        'courses_completed': rawUserStats['coursesCompleted'],
+        'lessons_completed': rawUserStats['lessonsCompleted'],
+        'cases_solved': rawUserStats['casesSolved'],
+        'evidence_found': rawUserStats['evidenceFound'],
+        'badges_earned': rawUserStats['badgesEarned'],
+        'learning_minutes': rawUserStats['learningMinutes'],
+        'investigation_minutes': rawUserStats['investigationMinutes'],
+        'overall_progress': rawUserStats['overallProgress'],
+        'current_streak_days': rawUserStats['streak'],
+        'security_score': rawUserStats['securityScore'],
+        'total_learning_hours':
+            ((rawUserStats['learningMinutes'] as num?)?.toDouble() ?? 0.0) /
+                60.0,
+      },
+    };
+
     return ProfileModel(
-      id: (json['id'] ?? 'usr_101').toString(),
-      fullName: json['full_name'] as String? ?? 'Agent Moksh',
-      email: json['email'] as String? ?? 'moksh@forenshield.com',
-      role: json['role'] as String? ?? 'Forensic Specialist',
+      id: (json['id'] ?? '').toString(),
+      fullName: json['full_name'] as String? ?? 'Analyst',
+      email: json['email'] as String? ?? '',
+      role: json['role'] as String? ?? 'Trainee',
       avatarUrl: json['avatar_url'] as String? ?? '',
-      xpPoints: json['xp_points'] as int? ?? 1450,
-      rankTitle: json['rank_title'] as String? ?? 'Analyst II',
-      memberSince: json['member_since'] as String? ?? 'Jan 2026',
-      accountStatus: json['account_status'] as String? ?? 'Active / Verified',
-      level: json['level'] as int? ?? 5,
-      nextLevelXp: json['next_level_xp'] as int? ?? 2000,
-      stats: json['stats'] != null
-          ? UserStatsModel.fromJson(json['stats'] as Map<String, dynamic>)
+      xpPoints: json['xp_points'] as int? ?? 0,
+      rankTitle: json['rank_title'] as String? ?? 'Trainee',
+      memberSince: json['member_since'] as String? ?? '',
+      accountStatus: json['account_status'] as String? ?? 'Active',
+      level: json['level'] as int? ?? 1,
+      nextLevelXp: json['next_level_xp'] as int? ?? 500,
+      xpToNextLevel: (json['xp_to_next_level'] as num?)?.toInt() ??
+          (rawUserStats?['xpToNextLevel'] as num?)?.toInt() ??
+          0,
+      nextRank: json['next_rank'] as String? ??
+          rawUserStats?['nextRank'] as String?,
+      stats: mergedStats.isNotEmpty
+          ? UserStatsModel.fromJson(mergedStats)
           : _defaultStats,
       badges:
           (json['badges'] as List<dynamic>?)
@@ -138,14 +188,14 @@ class ProfileModel extends ProfileEntity {
                     AchievementBadgeModel.fromJson(e as Map<String, dynamic>),
               )
               .toList() ??
-          _defaultBadges,
+          const [],
       xpHistory:
           (json['xp_history'] as List<dynamic>?)
               ?.map(
                 (e) => XpHistoryItemModel.fromJson(e as Map<String, dynamic>),
               )
               .toList() ??
-          _defaultXpHistory,
+          const [],
     );
   }
 
@@ -162,6 +212,8 @@ class ProfileModel extends ProfileEntity {
       'account_status': accountStatus,
       'level': level,
       'next_level_xp': nextLevelXp,
+      'xp_to_next_level': xpToNextLevel,
+      'next_rank': nextRank,
       'stats': (stats as UserStatsModel).toJson(),
       'badges': badges
           .map((b) => (b as AchievementBadgeModel).toJson())
@@ -173,64 +225,10 @@ class ProfileModel extends ProfileEntity {
   }
 
   static const UserStatsModel _defaultStats = UserStatsModel(
-    totalLearningHours: 24.5,
-    casesSolved: 12,
-    coursesCompleted: 4,
-    currentStreakDays: 7,
-    securityScore: 88,
+    totalLearningHours: 0.0,
+    casesSolved: 0,
+    coursesCompleted: 0,
+    currentStreakDays: 0,
+    securityScore: 0,
   );
-
-  static const List<AchievementBadgeModel> _defaultBadges = [
-    AchievementBadgeModel(
-      id: 'b1',
-      title: 'First Responder',
-      description: 'Completed your first live simulation drill',
-      iconName: 'shield',
-      unlockedDate: '2026-06-10',
-      xpReward: 100,
-      isUnlocked: true,
-    ),
-    AchievementBadgeModel(
-      id: 'b2',
-      title: 'Memory Master',
-      description: 'Solved 10 RAM memory forensics cases',
-      iconName: 'psychology',
-      unlockedDate: '2026-07-02',
-      xpReward: 300,
-      isUnlocked: true,
-    ),
-    AchievementBadgeModel(
-      id: 'b3',
-      title: 'Cyber Specialist',
-      description: 'Reach Level 5 rank',
-      iconName: 'military_tech',
-      unlockedDate: '2026-07-15',
-      xpReward: 500,
-      isUnlocked: true,
-    ),
-  ];
-
-  static const List<XpHistoryItemModel> _defaultXpHistory = [
-    XpHistoryItemModel(
-      id: 'xp1',
-      title: 'Completed Lesson: Volatility 3 Analysis',
-      source: 'Cyber Academy',
-      xpAmount: 50,
-      timestamp: '2h ago',
-    ),
-    XpHistoryItemModel(
-      id: 'xp2',
-      title: 'Solved Case: #FSC-0091 NovaCorp Breach',
-      source: 'Investigation Lab',
-      xpAmount: 500,
-      timestamp: '1d ago',
-    ),
-    XpHistoryItemModel(
-      id: 'xp3',
-      title: 'Daily Streak Bonus (7 Days)',
-      source: 'Mission Control',
-      xpAmount: 100,
-      timestamp: '2d ago',
-    ),
-  ];
 }

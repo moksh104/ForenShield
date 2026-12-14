@@ -10,6 +10,7 @@ import '../../../../core/components/foren_navigation.dart';
 import '../../../../shared/widgets/foren_brand_header.dart';
 import '../../domain/entities/investigation_entity.dart';
 import '../providers/investigation_provider.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 
 /// Investigation Lab Cases Screen matching exact white-theme design spec screenshot.
 class CaseListScreen extends ConsumerStatefulWidget {
@@ -40,6 +41,12 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
 
     final state = ref.watch(investigationProvider);
     final notifier = ref.read(investigationProvider.notifier);
+    final profileState = ref.watch(profileProvider);
+    final profileStats = profileState.profile?.stats;
+    final invMinutes = profileStats?.investigationMinutes ?? 0;
+    final invTimeLabel = invMinutes >= 60
+        ? '${invMinutes ~/ 60}h ${invMinutes % 60}m'
+        : '${invMinutes}m';
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -409,7 +416,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                             icon: Icons.folder_outlined,
                             iconBg: const Color(0xFFEFF6FF),
                             iconColor: primaryColor,
-                            value: '8',
+                            value: '${profileStats?.casesSolved ?? 0}',
                             label: 'Cases\nSolved',
                           ),
                           _buildVerticalDivider(borderColor),
@@ -418,7 +425,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                             icon: Icons.check_circle_outline,
                             iconBg: const Color(0xFFF0FDF4),
                             iconColor: const Color(0xFF16A34A),
-                            value: '52',
+                            value: '${profileStats?.evidenceFound ?? 0}',
                             label: 'Evidence\nFound',
                           ),
                           _buildVerticalDivider(borderColor),
@@ -427,7 +434,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                             icon: Icons.access_time_rounded,
                             iconBg: const Color(0xFFFFF7ED),
                             iconColor: const Color(0xFFEA580C),
-                            value: '12h 30m',
+                            value: invTimeLabel,
                             label: 'Total\nTime',
                             isSmallValueText: true,
                           ),
@@ -437,7 +444,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                             icon: Icons.military_tech_outlined,
                             iconBg: const Color(0xFFFAF5FF),
                             iconColor: const Color(0xFF9333EA),
-                            value: '4',
+                            value: '${profileStats?.badgesEarned ?? 0}',
                             label: 'Badges\nEarned',
                           ),
                         ],
@@ -489,36 +496,52 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                         borderRadius: AppRadius.borderRadiusLg,
                         border: Border.all(color: borderColor),
                       ),
-                      child: Column(
-                        children: [
-                          _buildRecentActivityRow(
-                            context,
-                            title: 'Completed: Phishing Email Analysis',
-                            subtitle: 'Score: 85% • 24 Apr 2025',
-                            score: '85%',
-                            icon: Icons.check_circle_outline,
-                            iconBg: const Color(0xFFF0FDF4),
-                            iconColor: const Color(0xFF16A34A),
-                            badgeBg: const Color(0xFFF0FDF4),
-                            badgeTextColor: const Color(0xFF16A34A),
-                          ),
-                          Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: colorScheme.outlineVariant,
-                          ),
-                          _buildRecentActivityRow(
-                            context,
-                            title: 'Started: USB Forensics Investigation',
-                            subtitle: '24 Apr 2025',
-                            score: '60%',
-                            icon: Icons.folder_open_outlined,
-                            iconBg: const Color(0xFFEFF6FF),
-                            iconColor: primaryColor,
-                            badgeBg: const Color(0xFFEFF6FF),
-                            badgeTextColor: primaryColor,
-                          ),
-                        ],
+                      child: Builder(
+                        builder: (context) {
+                          final startedOrSolved = state.cases
+                              .where((c) => c.progress > 0 || c.status.toLowerCase() == 'completed')
+                              .toList();
+                          if (startedOrSolved.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Text(
+                                'No investigation activity yet. Start a case above to track your progress.',
+                                style: TextStyle(color: textSecondary, fontSize: 13),
+                              ),
+                            );
+                          }
+                          final topItems = startedOrSolved.take(2).toList();
+                          return Column(
+                            children: [
+                              for (int i = 0; i < topItems.length; i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: colorScheme.outlineVariant,
+                                  ),
+                                Builder(
+                                  builder: (context) {
+                                    final item = topItems[i];
+                                    final pct = (item.progress * 100).round();
+                                    final isDone = item.progress >= 1.0 || item.status.toLowerCase() == 'completed';
+                                    return _buildRecentActivityRow(
+                                      context,
+                                      title: '${isDone ? 'Completed' : 'In Progress'}: ${item.title}',
+                                      subtitle: '${item.caseCode} · ${item.difficulty}',
+                                      score: '$pct%',
+                                      icon: isDone ? Icons.check_circle_outline : Icons.folder_open_outlined,
+                                      iconBg: isDone ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                                      iconColor: isDone ? const Color(0xFF16A34A) : primaryColor,
+                                      badgeBg: isDone ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                                      badgeTextColor: isDone ? const Color(0xFF16A34A) : primaryColor,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -1245,57 +1268,49 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    _buildRecentActivityRow(
-                      context,
-                      title: 'Completed: Phishing Email Analysis',
-                      subtitle: 'Score: 85% • 24 Apr 2025',
-                      score: '85%',
-                      icon: Icons.check_circle_outline,
-                      iconBg: const Color(0xFFF0FDF4),
-                      iconColor: const Color(0xFF16A34A),
-                      badgeBg: const Color(0xFFF0FDF4),
-                      badgeTextColor: const Color(0xFF16A34A),
-                    ),
-                    Divider(height: 1, thickness: 1, color: borderColor),
-                    _buildRecentActivityRow(
-                      context,
-                      title: 'Started: USB Forensics Investigation',
-                      subtitle: 'In Progress • 24 Apr 2025',
-                      score: '60%',
-                      icon: Icons.folder_open_outlined,
-                      iconBg: const Color(0xFFEFF6FF),
-                      iconColor: primaryColor,
-                      badgeBg: const Color(0xFFEFF6FF),
-                      badgeTextColor: primaryColor,
-                    ),
-                    Divider(height: 1, thickness: 1, color: borderColor),
-                    _buildRecentActivityRow(
-                      context,
-                      title: 'Evidence Flagged: Memory Dump Analysis',
-                      subtitle: 'Verdict Passed • 22 Apr 2025',
-                      score: '92%',
-                      icon: Icons.biotech_outlined,
-                      iconBg: const Color(0xFFFAF5FF),
-                      iconColor: const Color(0xFF9333EA),
-                      badgeBg: const Color(0xFFFAF5FF),
-                      badgeTextColor: const Color(0xFF9333EA),
-                    ),
-                    Divider(height: 1, thickness: 1, color: borderColor),
-                    _buildRecentActivityRow(
-                      context,
-                      title: 'Initial Triage: Network Intrusion PCAP',
-                      subtitle: '3 Indicators Extracted • 20 Apr 2025',
-                      score: '78%',
-                      icon: Icons.hub_outlined,
-                      iconBg: const Color(0xFFFFF7ED),
-                      iconColor: const Color(0xFFEA580C),
-                      badgeBg: const Color(0xFFFFF7ED),
-                      badgeTextColor: const Color(0xFFEA580C),
-                    ),
-                  ],
+                child: Builder(
+                  builder: (context) {
+                    final items = ref
+                        .read(investigationProvider)
+                        .cases
+                        .where((c) => c.progress > 0 || c.status.toLowerCase() == 'completed')
+                        .toList();
+                    if (items.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'No recorded investigation engagements yet.',
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.textSecondary
+                                : const Color(0xFF64748B),
+                            fontSize: 13,
+                          ),
+                        ),
+                      );
+                    }
+                    return ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: items.length,
+                      separatorBuilder: (_, idx) =>
+                          Divider(height: 1, thickness: 1, color: borderColor),
+                      itemBuilder: (context, idx) {
+                        final item = items[idx];
+                        final pct = (item.progress * 100).round();
+                        final isDone = item.progress >= 1.0 || item.status.toLowerCase() == 'completed';
+                        return _buildRecentActivityRow(
+                          context,
+                          title: '${isDone ? 'Completed' : 'In Progress'}: ${item.title}',
+                          subtitle: '${item.caseCode} · ${item.assignedDate.isNotEmpty ? item.assignedDate : item.difficulty}',
+                          score: '$pct%',
+                          icon: isDone ? Icons.check_circle_outline : Icons.folder_open_outlined,
+                          iconBg: isDone ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                          iconColor: isDone ? const Color(0xFF16A34A) : primaryColor,
+                          badgeBg: isDone ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                          badgeTextColor: isDone ? const Color(0xFF16A34A) : primaryColor,
+                        );
+                      },
+                    );
+                  },
                 ),
               ),
             ],

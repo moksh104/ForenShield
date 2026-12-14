@@ -135,31 +135,31 @@ CREATE TABLE IF NOT EXISTS user_achievements (
 INSERT INTO achievements (code, title, description, icon, category, xp_reward, rarity, target_metric, threshold) VALUES
 -- Mission Control
 ('mission_1', 'First Mission', 'Complete your first mission', '🎯', 'mission', 100, 'common', 'missions_completed', 1),
-('mission_10', 'Dedicated Operator', 'Complete 10 missions', '🎯', 'mission', 500, 'uncommon', 'missions_completed', 10),
-('mission_50', 'Mission Commander', 'Complete 50 missions', '🎯', 'mission', 1000, 'rare', 'missions_completed', 50),
-('mission_100', 'Centurion Operator', 'Complete 100 missions', '🎯', 'mission', 2500, 'epic', 'missions_completed', 100),
+('mission_10', 'Dedicated Operator', 'Complete 10 missions', '🧭', 'mission', 500, 'uncommon', 'missions_completed', 10),
+('mission_50', 'Mission Commander', 'Complete 50 missions', '🛡️', 'mission', 1000, 'rare', 'missions_completed', 50),
+('mission_100', 'Centurion Operator', 'Complete 100 missions', '👑', 'mission', 2500, 'epic', 'missions_completed', 100),
 -- Cyber Academy
-('academy_1', 'First Course', 'Complete your first Cyber Academy course', '📚', 'academy', 100, 'common', 'courses_completed', 1),
+('academy_1', 'First Course', 'Complete your first Cyber Academy course', '📖', 'academy', 100, 'common', 'courses_completed', 1),
 ('academy_5', 'Avid Learner', 'Complete 5 courses', '📚', 'academy', 500, 'uncommon', 'courses_completed', 5),
-('academy_10', 'Knowledge Seeker', 'Complete 10 courses', '📚', 'academy', 1000, 'rare', 'courses_completed', 10),
-('academy_all', 'Academy Master', 'Complete all courses', '📚', 'academy', 5000, 'legendary', 'courses_completed', 100),
+('academy_10', 'Knowledge Seeker', 'Complete 10 courses', '🎓', 'academy', 1000, 'rare', 'courses_completed', 10),
+('academy_all', 'Academy Master', 'Complete all courses', '🏆', 'academy', 5000, 'legendary', 'courses_completed', 100),
 -- Investigation
 ('investigation_1', 'First Investigation', 'Complete your first investigation', '🔍', 'investigation', 150, 'common', 'investigations_completed', 1),
-('investigation_10', 'Sleuth', 'Complete 10 investigations', '🔍', 'investigation', 1000, 'uncommon', 'investigations_completed', 10),
-('investigation_50', 'Master Detective', 'Complete 50 investigations', '🔍', 'investigation', 5000, 'epic', 'investigations_completed', 50),
+('investigation_10', 'Sleuth', 'Complete 10 investigations', '🕵️', 'investigation', 1000, 'uncommon', 'investigations_completed', 10),
+('investigation_50', 'Master Detective', 'Complete 50 investigations', '🔬', 'investigation', 5000, 'epic', 'investigations_completed', 50),
 -- Reports
-('report_1', 'First Report', 'Submit your first report', '📄', 'reports', 50, 'common', 'reports_completed', 1),
-('report_25', 'Reporter', 'Submit 25 reports', '📄', 'reports', 500, 'uncommon', 'reports_completed', 25),
+('report_1', 'First Report', 'Submit your first report', '📝', 'reports', 50, 'common', 'reports_completed', 1),
+('report_25', 'Reporter', 'Submit 25 reports', '📋', 'reports', 500, 'uncommon', 'reports_completed', 25),
 -- Streak
 ('streak_3', 'Getting Started', 'Maintain a 3-day streak', '🔥', 'streak', 100, 'common', 'current_streak', 3),
-('streak_7', 'Weekly Warrior', 'Maintain a 7-day streak', '🔥', 'streak', 500, 'uncommon', 'current_streak', 7),
-('streak_30', 'Monthly Master', 'Maintain a 30-day streak', '🔥', 'streak', 2000, 'rare', 'current_streak', 30),
-('streak_100', 'Unstoppable', 'Maintain a 100-day streak', '🔥', 'streak', 10000, 'legendary', 'current_streak', 100),
+('streak_7', 'Weekly Warrior', 'Maintain a 7-day streak', '⚡', 'streak', 500, 'uncommon', 'current_streak', 7),
+('streak_30', 'Monthly Master', 'Maintain a 30-day streak', '☄️', 'streak', 2000, 'rare', 'current_streak', 30),
+('streak_100', 'Unstoppable', 'Maintain a 100-day streak', '💎', 'streak', 10000, 'legendary', 'current_streak', 100),
 -- XP
-('xp_500', 'Rising Star', 'Earn 500 total XP', '⭐', 'xp', 0, 'common', 'total_xp', 500),
-('xp_1000', 'Experienced', 'Earn 1000 total XP', '⭐', 'xp', 0, 'uncommon', 'total_xp', 1000),
-('xp_5000', 'Veteran', 'Earn 5000 total XP', '⭐', 'xp', 0, 'rare', 'total_xp', 5000),
-('xp_10000', 'Elite', 'Earn 10000 total XP', '⭐', 'xp', 0, 'epic', 'total_xp', 10000)
+('xp_500', 'Rising Star', 'Earn 500 total XP', '⭐', 'xp', 100, 'common', 'total_xp', 500),
+('xp_1000', 'Experienced', 'Earn 1000 total XP', '🌟', 'xp', 200, 'uncommon', 'total_xp', 1000),
+('xp_5000', 'Veteran', 'Earn 5000 total XP', '💫', 'xp', 500, 'rare', 'total_xp', 5000),
+('xp_10000', 'Elite', 'Earn 10000 total XP', '✨', 'xp', 1000, 'epic', 'total_xp', 10000)
 ON CONFLICT (code) DO NOTHING;
 -- ======================================
 -- Phase 12: Content Schema (Courses & Investigations)

@@ -10,7 +10,7 @@ class XpConfig {
   static const int achievementUnlock = 200;
 
   // ── Level Thresholds ─────────────────────────────────────────────
-  static const List<int> levelThresholds = [0, 250, 500, 1000, 2500, 5000];
+  static const List<int> levelThresholds = [0, 500, 1000, 1500, 2000, 2500, 5000];
 
   /// Returns the current level for a given XP value (1-indexed).
   static int levelForXp(int xp) {
@@ -26,6 +26,13 @@ class XpConfig {
     final level = levelForXp(xp);
     if (level >= levelThresholds.length) return null;
     return levelThresholds[level];
+  }
+
+  /// Returns remaining XP needed to reach the next level (0 if max level).
+  static int xpToNextLevel(int xp) {
+    final nextXp = xpForNextLevel(xp);
+    if (nextXp == null) return 0;
+    return (nextXp - xp).clamp(0, nextXp);
   }
 
   /// Returns the progress fraction (0.0 to 1.0) toward the next level.
@@ -47,15 +54,23 @@ class XpConfig {
       case 2:
         return 'Analyst';
       case 3:
-        return 'Specialist';
+        return 'Investigator';
       case 4:
-        return 'Expert';
+        return 'Specialist';
       case 5:
-        return 'Master';
+        return 'Senior Analyst';
       case 6:
-        return 'Legend';
+        return 'Master Investigator';
+      case 7:
+        return 'Chief Forensic Officer';
       default:
-        return 'Trainee';
+        return level > 7 ? 'Chief Forensic Officer' : 'Trainee';
     }
+  }
+
+  /// Returns the next rank title for display, or null when max level is reached.
+  static String? nextRankTitle(int level) {
+    if (level >= levelThresholds.length) return null;
+    return levelTitle(level + 1);
   }
 }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/user_stats.php';
 
 /**
  * ForenShield — Rank Service (Phase B Updated)
@@ -61,10 +62,4 @@ function recalculateRanks(PDO $pdo): void
     // Kept to avoid breaking legacy calls.
 }
 
-/**
- * Determine user level based on XP thresholds.
- */
-function getLevelForXp(int $xp): int
-{
-    return (int)floor($xp / 500) + 1;
-}
+// Level and rank functions are provided by lib/user_stats.php.

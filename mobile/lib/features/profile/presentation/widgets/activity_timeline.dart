@@ -17,31 +17,7 @@ class ActivityTimeline extends StatelessWidget {
     final foren = theme.extension<ForenColors>()!;
     final primaryColor = theme.colorScheme.primary;
 
-    final historyList = xpHistory.isNotEmpty
-        ? xpHistory
-        : const [
-            XpHistoryItemEntity(
-              id: '1',
-              title: 'Completed Memory Dump Analysis Lab',
-              source: 'Investigation Lab',
-              xpAmount: 250,
-              timestamp: '2 hours ago',
-            ),
-            XpHistoryItemEntity(
-              id: '2',
-              title: 'Solved Ransomware Threat Vector Simulation',
-              source: 'Simulation Lab',
-              xpAmount: 180,
-              timestamp: 'Yesterday',
-            ),
-            XpHistoryItemEntity(
-              id: '3',
-              title: 'Unlocked Specialist Badge: Packet Sniffer',
-              source: 'Cyber Academy',
-              xpAmount: 300,
-              timestamp: '3 days ago',
-            ),
-          ];
+    final historyList = xpHistory;
 
     return GlassEffect(
       border: Border.all(
@@ -85,7 +61,18 @@ class ActivityTimeline extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            ListView.builder(
+            if (historyList.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Text(
+                  'No recent activity yet. Complete a lesson or investigation to earn XP.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: foren.textSecondary,
+                  ),
+                ),
+              )
+            else
+              ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: historyList.length,

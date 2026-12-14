@@ -7,6 +7,13 @@ class UserStatsEntity extends Equatable {
   final int coursesCompleted;
   final int currentStreakDays;
   final int securityScore;
+  final int coursesEnrolled;
+  final int lessonsCompleted;
+  final int evidenceFound;
+  final int badgesEarned;
+  final int learningMinutes;
+  final int investigationMinutes;
+  final int overallProgress;
 
   const UserStatsEntity({
     required this.totalLearningHours,
@@ -14,6 +21,13 @@ class UserStatsEntity extends Equatable {
     required this.coursesCompleted,
     required this.currentStreakDays,
     required this.securityScore,
+    this.coursesEnrolled = 0,
+    this.lessonsCompleted = 0,
+    this.evidenceFound = 0,
+    this.badgesEarned = 0,
+    this.learningMinutes = 0,
+    this.investigationMinutes = 0,
+    this.overallProgress = 0,
   });
 
   @override
@@ -23,6 +37,13 @@ class UserStatsEntity extends Equatable {
     coursesCompleted,
     currentStreakDays,
     securityScore,
+    coursesEnrolled,
+    lessonsCompleted,
+    evidenceFound,
+    badgesEarned,
+    learningMinutes,
+    investigationMinutes,
+    overallProgress,
   ];
 }
 
@@ -93,6 +114,8 @@ class ProfileEntity extends Equatable {
   final String accountStatus;
   final int level;
   final int nextLevelXp;
+  final int xpToNextLevel;
+  final String? nextRank;
   final UserStatsEntity stats;
   final List<AchievementBadgeEntity> badges;
   final List<XpHistoryItemEntity> xpHistory;
@@ -103,14 +126,16 @@ class ProfileEntity extends Equatable {
     required this.email,
     required this.role,
     required this.avatarUrl,
-    this.bio = 'Lead Cyber Forensic Specialist',
-    this.phone = '+1 (555) 019-2834',
+    this.bio = '',
+    this.phone = '',
     required this.xpPoints,
     required this.rankTitle,
     required this.memberSince,
     required this.accountStatus,
     required this.level,
     required this.nextLevelXp,
+    this.xpToNextLevel = 0,
+    this.nextRank,
     required this.stats,
     required this.badges,
     required this.xpHistory,
@@ -137,6 +162,8 @@ class ProfileEntity extends Equatable {
       accountStatus: accountStatus,
       level: level,
       nextLevelXp: nextLevelXp,
+      xpToNextLevel: xpToNextLevel,
+      nextRank: nextRank,
       stats: stats,
       badges: badges,
       xpHistory: xpHistory,
@@ -158,6 +185,8 @@ class ProfileEntity extends Equatable {
     accountStatus,
     level,
     nextLevelXp,
+    xpToNextLevel,
+    nextRank,
     stats,
     badges,
     xpHistory,

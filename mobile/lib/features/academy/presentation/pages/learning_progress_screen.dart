@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 
 /// Learning Progress Overview Screen for Cyber Academy.
 class LearningProgressScreen extends ConsumerWidget {
@@ -15,6 +16,12 @@ class LearningProgressScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final foren = theme.extension<ForenColors>()!;
     final academyColor = foren.academy.t500;
+    final profile = ref.watch(profileProvider).profile;
+    final stats = profile?.stats;
+    final overallProgress = stats?.overallProgress ?? 0;
+    final coursesCompleted = stats?.coursesCompleted ?? 0;
+    final totalXp = profile?.xpPoints ?? 0;
+    final unlockedBadges = profile?.badges.where((b) => b.isUnlocked).toList() ?? const [];
 
     final isDark = theme.brightness == Brightness.dark;
 
@@ -72,7 +79,7 @@ class LearningProgressScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '68%',
+                          '$overallProgress%',
                           style: TextStyle(
                             color: academyColor,
                             fontSize: 16,
@@ -85,19 +92,28 @@ class LearningProgressScreen extends ConsumerWidget {
                     ClipRRect(
                       borderRadius: AppRadius.borderRadiusXs,
                       child: LinearProgressIndicator(
-                        value: 0.68,
+                        value: (overallProgress / 100.0).clamp(0.0, 1.0),
                         minHeight: 8,
                         backgroundColor: foren.surfaceRaised1,
                         valueColor: AlwaysStoppedAnimation<Color>(academyColor),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _StatItem(label: 'Completed', value: '4 Courses'),
-                        _StatItem(label: 'Total XP', value: '1,450 XP'),
-                        _StatItem(label: 'Certificates', value: '2 Earned'),
+                        _StatItem(
+                          label: 'Completed',
+                          value: '$coursesCompleted Courses',
+                        ),
+                        _StatItem(
+                          label: 'Total XP',
+                          value: '$totalXp XP',
+                        ),
+                        _StatItem(
+                          label: 'Badges',
+                          value: '${unlockedBadges.length} Earned',
+                        ),
                       ],
                     ),
                   ],
@@ -106,7 +122,7 @@ class LearningProgressScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.lg),
 
               Text(
-                'Certificates Earned',
+                'Earned Achievements',
                 style: TextStyle(
                   color: theme.colorScheme.onSurface,
                   fontSize: 14,
@@ -115,15 +131,32 @@ class LearningProgressScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
 
-              const _CertificateTile(
-                title: 'Certified Memory Forensics Specialist',
-                issuedDate: 'Issued Jun 14, 2026',
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              const _CertificateTile(
-                title: 'Network Traffic Defense Fundamentals',
-                issuedDate: 'Issued May 02, 2026',
-              ),
+              if (unlockedBadges.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: AppRadius.borderRadiusMd,
+                    border: Border.all(color: foren.borderSubtle),
+                  ),
+                  child: Text(
+                    'Complete Cyber Academy lessons and courses to earn verified badges.',
+                    style: TextStyle(color: foren.textSecondary, fontSize: 12),
+                  ),
+                )
+              else
+                ...unlockedBadges.map(
+                  (badge) => Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: _CertificateTile(
+                      title: badge.title,
+                      issuedDate: badge.unlockedDate.isNotEmpty
+                          ? 'Unlocked ${badge.unlockedDate.split('T').first}'
+                          : 'Unlocked · +${badge.xpReward} XP',
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

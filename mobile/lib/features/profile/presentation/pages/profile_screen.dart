@@ -567,7 +567,7 @@ class ProfileScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  state.profile?.rankTitle ?? 'Agent',
+                                  state.profile?.rankTitle ?? 'Trainee',
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     color: colorScheme.onSurface,
                                     fontSize: 15,
@@ -576,6 +576,13 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
+                                Text(
+                                  'Level ${state.profile?.level ?? 1} · ${state.profile?.xpPoints ?? 0} XP',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: foren.textSecondary,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -590,7 +597,7 @@ class ProfileScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                'Cyber Analyst',
+                                state.profile?.nextRank ?? 'Max Rank',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: colorScheme.primary,
                                   fontSize: 12,
@@ -598,7 +605,9 @@ class ProfileScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                '3,200 XP needed',
+                                state.profile?.nextRank == null
+                                    ? 'Max level reached'
+                                    : '${state.profile?.xpToNextLevel ?? 0} XP needed',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: foren.textSecondary,
                                   fontSize: 10,
@@ -650,36 +659,45 @@ class ProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),
-                    child: Row(
-                      children: [
-                        _buildProgressMetricCard(
-                          context,
-                          value: '18',
-                          label: 'Courses\nEnrolled',
-                          primaryColor: colorScheme.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        _buildProgressMetricCard(
-                          context,
-                          value: '7',
-                          label: 'Courses\nCompleted',
-                          primaryColor: const Color(0xFF16A34A),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        _buildProgressMetricCard(
-                          context,
-                          value: '12h 30m',
-                          label: 'Total Learning\nTime',
-                          primaryColor: const Color(0xFFEA580C),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        _buildProgressMetricCard(
-                          context,
-                          value: '75%',
-                          label: 'Overall\nProgress',
-                          primaryColor: colorScheme.primary,
-                        ),
-                      ],
+                    child: Builder(
+                      builder: (context) {
+                        final stats = state.profile?.stats;
+                        final mins = stats?.learningMinutes ?? 0;
+                        final learningLabel = mins >= 60
+                            ? '${mins ~/ 60}h ${mins % 60}m'
+                            : '${mins}m';
+                        return Row(
+                          children: [
+                            _buildProgressMetricCard(
+                              context,
+                              value: '${stats?.coursesEnrolled ?? 0}',
+                              label: 'Courses\nEnrolled',
+                              primaryColor: colorScheme.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            _buildProgressMetricCard(
+                              context,
+                              value: '${stats?.coursesCompleted ?? 0}',
+                              label: 'Courses\nCompleted',
+                              primaryColor: const Color(0xFF16A34A),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            _buildProgressMetricCard(
+                              context,
+                              value: learningLabel,
+                              label: 'Total Learning\nTime',
+                              primaryColor: const Color(0xFFEA580C),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            _buildProgressMetricCard(
+                              context,
+                              value: '${stats?.overallProgress ?? 0}%',
+                              label: 'Overall\nProgress',
+                              primaryColor: colorScheme.primary,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
 
@@ -722,41 +740,47 @@ class ProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _buildAchievementTile(
-                            context,
-                            title: 'Evidence Hunter',
-                            subtitle: 'Found 50 evidence items',
-                            date: '24 Apr 2025',
-                            icon: Icons.shield_outlined,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: _buildAchievementTile(
-                            context,
-                            title: 'Phishing Expert',
-                            subtitle: 'Completed 5 phishing simulations',
-                            date: '22 Apr 2025',
-                            icon: Icons.phishing_outlined,
-                            color: const Color(0xFF16A34A),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: _buildAchievementTile(
-                            context,
-                            title: 'Streak Master',
-                            subtitle: 'Maintain a 15-day learning streak',
-                            date: '20 Apr 2025',
-                            icon: Icons.local_fire_department_outlined,
-                            color: const Color(0xFFEA580C),
-                          ),
-                        ),
-                      ],
+                    child: Builder(
+                      builder: (context) {
+                        final badges = state.profile?.badges ?? const [];
+                        if (badges.isEmpty) {
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface,
+                              borderRadius: AppRadius.borderRadiusLg,
+                              border: Border.all(color: foren.borderSubtle),
+                            ),
+                            child: Text(
+                              'No achievements unlocked yet. Complete lessons or cases to earn badges.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: foren.textSecondary,
+                              ),
+                            ),
+                          );
+                        }
+                        final recentBadges = badges.take(3).toList();
+                        return Row(
+                          children: [
+                            for (int i = 0; i < recentBadges.length; i++) ...[
+                              if (i > 0) const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: _buildAchievementTile(
+                                  context,
+                                  title: recentBadges[i].title,
+                                  subtitle: recentBadges[i].description,
+                                  date: recentBadges[i].unlockedDate.isNotEmpty
+                                      ? recentBadges[i].unlockedDate.split('T').first
+                                      : '+${recentBadges[i].xpReward} XP',
+                                  icon: Icons.workspace_premium_outlined,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                   ),
 

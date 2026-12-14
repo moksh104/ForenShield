@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/lib/user_stats.php';
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
@@ -31,6 +32,16 @@ if (!$isRefresh && file_exists($cacheFile) && (time() - filemtime($cacheFile) < 
 }
 
 $db = getDb();
+
+if (isset($_GET['summary']) && $_GET['summary'] == '1') {
+    if (!$userId) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Unauthorized']);
+        exit;
+    }
+    echo json_encode(getUserStats($db, (int)$userId));
+    exit;
+}
 
 $sql = "
 SELECT 

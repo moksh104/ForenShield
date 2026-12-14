@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rank_service.php';
+require_once __DIR__ . '/lib/user_stats.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
@@ -38,7 +40,19 @@ if (!$userId) {
 }
 
 $db = getDb();
-$stmt = $db->prepare('SELECT id, full_name, email, created_at FROM users WHERE id = :id');
+$stmt = $db->prepare('
+    SELECT
+        u.id,
+        u.full_name,
+        u.email,
+        u.avatar_url,
+        u.created_at,
+        COALESCE(ls.total_xp, 0) AS total_xp,
+        COALESCE(ls.current_streak, 0) AS current_streak
+    FROM users u
+    LEFT JOIN leaderboard_stats ls ON ls.user_id = u.id
+    WHERE u.id = :id
+');
 $stmt->execute(['id' => $userId]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -48,14 +62,20 @@ if (!$user) {
     exit;
 }
 
+$stats = getUserStats($db, (int)$userId);
+
 $response = [
     'id' => (string)$user['id'],
     'email' => $user['email'],
-    'displayName' => $user['full_name'],
-    'avatarUrl' => null,
-    'totalXp' => 0,
-    'rank' => 'Trainee',
-    'currentStreak' => 0,
+    'displayName' => $stats['name'],
+    'avatarUrl' => $stats['avatarUrl'],
+    'totalXp' => $stats['totalXp'],
+    'level' => $stats['level'],
+    'rank' => $stats['rank'],
+    'xpToNextLevel' => $stats['xpToNextLevel'],
+    'nextRank' => $stats['nextRank'],
+    'currentStreak' => $stats['streak'],
+    'user_stats' => $stats,
     'createdAt' => date(DATE_ATOM, strtotime($user['created_at'])),
 ];
 

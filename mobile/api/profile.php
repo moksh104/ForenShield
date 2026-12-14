@@ -3,6 +3,7 @@
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/rank_service.php';
+require_once __DIR__ . '/lib/user_stats.php';
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
@@ -77,13 +78,13 @@ WITH
   xph AS (
     SELECT COALESCE(json_agg(json_build_object(
       'id', x.id,
-      'title', x.action,
+      'title', COALESCE(NULLIF(x.reason, ''), x.action),
       'source', x.source_module,
       'xp_amount', x.xp_earned,
       'timestamp', x.created_at
     )), '[]'::json) AS history
     FROM (
-      SELECT id, action, source_module, xp_earned, created_at
+      SELECT id, action, reason, source_module, xp_earned, created_at
       FROM xp_transactions
       WHERE user_id = :user_id
       ORDER BY created_at DESC
@@ -112,39 +113,41 @@ if (!$row) {
     exit;
 }
 
-$totalXp = (int)($row['total_xp'] ?? 0);
-$level = getLevelForXp($totalXp);
-$nextLevelXp = $level * 500;
-
-$rankTitle = 'Trainee';
-if ($level >= 5) $rankTitle = 'Senior Analyst';
-elseif ($level == 4) $rankTitle = 'Specialist';
-elseif ($level == 3) $rankTitle = 'Investigator';
-elseif ($level == 2) $rankTitle = 'Analyst';
+$stats = getUserStats($db, (int)$userId);
 
 $badges = json_decode($row['badges'] ?? '[]', true) ?: [];
 $xpHistory = json_decode($row['xp_history'] ?? '[]', true) ?: [];
 
 $response = [
     'id' => (string)$row['id'],
-    'full_name' => $row['full_name'],
+    'full_name' => $stats['name'],
     'email' => $row['email'],
     'phone' => $row['phone'] ?? '',
-    'role' => 'Forensic Specialist',
-    'avatar_url' => $row['avatar_url'] ?? '',
-    'xp_points' => $totalXp,
-    'rank_title' => $rankTitle,
+    'role' => $stats['rank'],
+    'avatar_url' => $stats['avatarUrl'] ?? '',
+    'xp_points' => $stats['totalXp'],
+    'rank_title' => $stats['rank'],
     'member_since' => date('M Y', strtotime($row['created_at'])),
     'account_status' => 'Active / Verified',
-    'level' => $level,
-    'next_level_xp' => $nextLevelXp,
+    'level' => $stats['level'],
+    'next_level_xp' => $stats['nextLevelXp'],
+    'xp_to_next_level' => $stats['xpToNextLevel'],
+    'next_rank' => $stats['nextRank'],
     'stats' => [
-        'total_learning_hours' => 0.0,
-        'cases_solved' => (int)($row['investigations_completed'] ?? 0),
-        'courses_completed' => (int)($row['courses_completed'] ?? 0),
-        'current_streak_days' => (int)($row['current_streak'] ?? 0),
-        'security_score' => 100
+        'total_learning_hours' => round($stats['learningMinutes'] / 60.0, 1),
+        'learning_minutes' => $stats['learningMinutes'],
+        'investigation_minutes' => $stats['investigationMinutes'],
+        'cases_solved' => $stats['casesSolved'],
+        'evidence_found' => $stats['evidenceFound'],
+        'courses_enrolled' => $stats['coursesEnrolled'],
+        'courses_completed' => $stats['coursesCompleted'],
+        'lessons_completed' => $stats['lessonsCompleted'],
+        'badges_earned' => $stats['badgesEarned'],
+        'overall_progress' => $stats['overallProgress'],
+        'current_streak_days' => $stats['streak'],
+        'security_score' => $stats['securityScore'],
     ],
+    'user_stats' => $stats,
     'badges' => $badges,
     'xp_history' => $xpHistory
 ];

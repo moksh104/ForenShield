@@ -39,69 +39,74 @@ class MissionControlModel extends MissionControlEntity {
   });
 
   factory MissionControlModel.fromJson(Map<String, dynamic> json) {
+    final rawStats = json['user_stats'] as Map<String, dynamic>?;
     return MissionControlModel(
-      userName: json['user_name'] as String? ?? 'Agent Moksh',
-      userAvatarUrl: json['user_avatar_url'] as String? ?? '',
-      rankTitle: json['rank_title'] as String? ?? 'Analyst II',
-      xpPoints: json['xp_points'] as int? ?? 1450,
-      userLevel: json['user_level'] as int? ?? 5,
-      nextLevelXp: json['next_level_xp'] as int? ?? 2000,
-      overallThreatLevel: json['overall_threat_level'] as String? ?? 'LOW',
-      securityScore: json['security_score'] as int? ?? 88,
+      userName: json['user_name'] as String? ??
+          rawStats?['name'] as String? ??
+          'Analyst',
+      userAvatarUrl: json['user_avatar_url'] as String? ??
+          rawStats?['avatarUrl'] as String? ??
+          '',
+      rankTitle: json['rank_title'] as String? ??
+          rawStats?['rank'] as String? ??
+          'Trainee',
+      xpPoints: json['xp_points'] as int? ??
+          (rawStats?['totalXp'] as num?)?.toInt() ??
+          0,
+      userLevel: json['user_level'] as int? ??
+          (rawStats?['level'] as num?)?.toInt() ??
+          1,
+      nextLevelXp: json['next_level_xp'] as int? ??
+          (rawStats?['nextLevelXp'] as num?)?.toInt() ??
+          500,
+      overallThreatLevel: json['overall_threat_level'] as String? ?? 'ACTIVE',
+      securityScore: json['security_score'] as int? ??
+          (rawStats?['securityScore'] as num?)?.toInt() ??
+          0,
       todayRiskMessage:
-          json['today_risk_message'] as String? ?? 'Minimal Anomalies Detected',
-      currentMissionTitle:
-          json['current_mission_title'] as String? ??
-          'Identify Phishing Vector #204',
-      missionEstimatedMinutes: json['mission_estimated_minutes'] as int? ?? 15,
-      missionDifficulty: json['mission_difficulty'] as String? ?? 'Medium',
-      missionProgress: (json['mission_progress'] as num?)?.toDouble() ?? 0.45,
+          json['today_risk_message'] as String? ?? 'Operational Ready',
+      currentMissionTitle: json['current_mission_title'] as String? ?? '',
+      missionEstimatedMinutes: json['mission_estimated_minutes'] as int? ?? 0,
+      missionDifficulty: json['mission_difficulty'] as String? ?? '',
+      missionProgress: (json['mission_progress'] as num?)?.toDouble() ?? 0.0,
       isMissionCompleted: json['is_mission_completed'] as bool? ?? false,
-      currentCourseTitle:
-          json['current_course_title'] as String? ??
-          'Digital Forensics & Incident Response',
-      currentModuleTitle:
-          json['current_module_title'] as String? ??
-          'Module 3 · Memory Artifact Analysis',
+      currentCourseTitle: json['current_course_title'] as String? ?? '',
+      currentModuleTitle: json['current_module_title'] as String? ?? '',
       courseCompletionPercentage:
-          (json['course_completion_percentage'] as num?)?.toDouble() ?? 0.68,
-      courseTimeRemaining:
-          json['course_time_remaining'] as String? ?? '25 min left',
-      activeCaseId: (json['active_case_id'] ?? '#FSC-0091').toString(),
-      activeCaseTitle:
-          json['active_case_title'] as String? ??
-          'Ransomware Intrusion: NovaCorp',
-      activeCaseType:
-          json['active_case_type'] as String? ?? 'Memory & Disk Forensics',
-      evidenceCount: json['evidence_count'] as int? ?? 12,
-      caseStatus: json['case_status'] as String? ?? 'IN PROGRESS',
-      completedObjectives: json['completed_objectives'] as int? ?? 4,
-      totalObjectives: json['total_objectives'] as int? ?? 7,
-      weeklyCoursesCompleted: json['weekly_courses_completed'] as int? ?? 3,
-      weeklyCasesSolved: json['weekly_cases_solved'] as int? ?? 8,
+          (json['course_completion_percentage'] as num?)?.toDouble() ?? 0.0,
+      courseTimeRemaining: json['course_time_remaining'] as String? ?? '',
+      activeCaseId: (json['active_case_id'] ?? '').toString(),
+      activeCaseTitle: json['active_case_title'] as String? ?? '',
+      activeCaseType: json['active_case_type'] as String? ?? '',
+      evidenceCount: json['evidence_count'] as int? ?? 0,
+      caseStatus: json['case_status'] as String? ?? 'PENDING',
+      completedObjectives: json['completed_objectives'] as int? ?? 0,
+      totalObjectives: json['total_objectives'] as int? ?? 0,
+      weeklyCoursesCompleted: json['weekly_courses_completed'] as int? ?? 0,
+      weeklyCasesSolved: json['weekly_cases_solved'] as int? ?? 0,
       weeklyHoursPracticed:
-          (json['weekly_hours_practiced'] as num?)?.toDouble() ?? 14.5,
-      weeklyXpEarned: json['weekly_xp_earned'] as int? ?? 1250,
+          (json['weekly_hours_practiced'] as num?)?.toDouble() ?? 0.0,
+      weeklyXpEarned: json['weekly_xp_earned'] as int? ?? 0,
       dailyXpData:
           (json['daily_xp_data'] as List<dynamic>?)
               ?.map((e) => (e as num).toDouble())
               .toList() ??
-          const [120, 240, 180, 310, 290, 420, 350],
+          const [0, 0, 0, 0, 0, 0, 0],
       achievements:
           (json['achievements'] as List<dynamic>?)
               ?.map((e) => AchievementItemModel.fromJson(e))
               .toList() ??
-          _defaultAchievements,
+          const [],
       notifications:
           (json['notifications'] as List<dynamic>?)
               ?.map((e) => DashboardNotificationModel.fromJson(e))
               .toList() ??
-          _defaultNotifications,
+          const [],
       recentActivities:
           (json['recent_activities'] as List<dynamic>?)
               ?.map((e) => DashboardActivityModel.fromJson(e))
               .toList() ??
-          _defaultActivities,
+          const [],
     );
   }
 
@@ -140,89 +145,6 @@ class MissionControlModel extends MissionControlEntity {
     };
   }
 
-  static const List<AchievementItem> _defaultAchievements = [
-    AchievementItem(
-      id: 'ach_1',
-      title: 'First Responder',
-      description: 'Completed your first live simulation drill',
-      iconName: 'shield',
-      xpReward: 100,
-      isUnlocked: true,
-      progress: 1.0,
-    ),
-    AchievementItem(
-      id: 'ach_2',
-      title: 'Master Investigator',
-      description: 'Solved 10 forensic investigation cases',
-      iconName: 'search',
-      xpReward: 300,
-      isUnlocked: true,
-      progress: 1.0,
-    ),
-    AchievementItem(
-      id: 'ach_3',
-      title: 'Cyber Specialist',
-      description: 'Reach 2,000 total XP',
-      iconName: 'bolt',
-      xpReward: 500,
-      isUnlocked: false,
-      progress: 0.725,
-    ),
-  ];
-
-  static const List<DashboardNotification> _defaultNotifications = [
-    DashboardNotification(
-      id: 'notif_1',
-      title: 'High Severity Threat Alert',
-      message: 'New ransomware IOC matching NovaCorp signature',
-      timestamp: '10m ago',
-      isUnread: true,
-      type: 'warning',
-    ),
-    DashboardNotification(
-      id: 'notif_2',
-      title: 'Academy Milestone Achieved',
-      message: 'You earned the Memory Master badge!',
-      timestamp: '1h ago',
-      isUnread: true,
-      type: 'success',
-    ),
-    DashboardNotification(
-      id: 'notif_3',
-      title: 'System Security Update',
-      message: 'Threat database signatures updated v4.12',
-      timestamp: '3h ago',
-      isUnread: false,
-      type: 'info',
-    ),
-  ];
-
-  static const List<DashboardActivity> _defaultActivities = [
-    DashboardActivity(
-      id: 'act_1',
-      title: 'Completed Volatility Memory Analysis',
-      subtitle: 'Academy · Module 3',
-      timestamp: '2h ago',
-      type: 'academy',
-      iconName: 'check_circle',
-    ),
-    DashboardActivity(
-      id: 'act_2',
-      title: 'Extracted Registry Evidence #E-09',
-      subtitle: 'Investigation · #FSC-0091',
-      timestamp: '4h ago',
-      type: 'investigation',
-      iconName: 'folder_open',
-    ),
-    DashboardActivity(
-      id: 'act_3',
-      title: 'Unlocked Achievement: First Responder',
-      subtitle: 'Reward: +100 XP',
-      timestamp: '1d ago',
-      type: 'achievement',
-      iconName: 'military_tech',
-    ),
-  ];
 }
 
 class AchievementItemModel {
