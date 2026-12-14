@@ -75,8 +75,10 @@ class KevThreatCard extends StatelessWidget {
 
               const Spacer(),
 
-              // Severity badge
-              _SeverityBadge(severity: entry.severity, color: severityColor),
+              // Hide noisy "N/A" severity pill when CISA omits a rating
+              if (entry.severity.trim().isNotEmpty &&
+                  entry.severity.trim().toUpperCase() != 'N/A')
+                _SeverityBadge(severity: entry.severity, color: severityColor),
             ],
           ),
 
@@ -165,9 +167,9 @@ class KevThreatCard extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               color: foren.textSecondary,
               fontSize: 10.5,
-              height: 1.35,
+              height: 1.3,
             ),
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ],

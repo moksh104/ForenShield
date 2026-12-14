@@ -7,7 +7,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
 import '../../../../routes/route_constants.dart';
 import '../../../../core/components/foren_navigation.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../academy/models/course_model.dart';
+import '../../../academy/providers/lesson_providers.dart';
 import '../providers/mission_control_provider.dart';
+import '../providers/recent_activity_provider.dart';
 import '../../providers/cisa_kev_provider.dart';
 import '../../domain/entities/mission_control_entity.dart';
 import '../widgets/dashboard_header.dart';
@@ -140,7 +144,11 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
         if (data == null) return const SizedBox.shrink();
 
         return RefreshIndicator(
-          onRefresh: () => notifier.refreshDashboard(),
+          onRefresh: () async {
+            ref.invalidate(recentActivityProvider);
+            ref.invalidate(coursesProvider);
+            await notifier.refreshDashboard();
+          },
           color: theme.colorScheme.primary,
           child: _buildDashboardContent(context, data),
         );
@@ -204,7 +212,7 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Welcome back, ',
+                                'Welcome back, ${entity.userName.isNotEmpty ? entity.userName : 'Analyst'}',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: colorScheme.onSurface,
                                   fontSize: 18,
@@ -224,7 +232,7 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'Rank:  • Level \\nXP:  / ',
+                                '${entity.rankTitle} · Level ${entity.userLevel} · ${entity.xpPoints} XP',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: foren.textSecondary,
                                   fontSize: 12,
@@ -322,78 +330,120 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
                         const SizedBox(height: AppSpacing.sm),
                         Row(
                           children: [
-                            SizedBox(
-                              width: 58,
-                              height: 58,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 58,
-                                    height: 58,
-                                    child: CircularProgressIndicator(
-                                      value: entity.courseCompletionPercentage,
-                                      strokeWidth: 5.5,
-                                      backgroundColor: foren.surfaceRaised1,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        colorScheme.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    '%',
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: colorScheme.onSurface,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      fontFamily: 'Outfit',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 14),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    entity.currentCourseTitle.isNotEmpty
-                                        ? entity.currentCourseTitle
-                                        : 'No active course',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.primary,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    entity.currentModuleTitle.isNotEmpty
-                                        ? entity.currentModuleTitle
-                                        : 'Start learning today.',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: foren.textSecondary,
-                                      fontSize: 11,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(3),
-                                    child: LinearProgressIndicator(
-                                      value: entity.courseCompletionPercentage,
-                                      minHeight: 4,
-                                      backgroundColor: foren.surfaceRaised1,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        colorScheme.primary,
+                              child: Builder(
+                                builder: (context) {
+                                  final coursesResult =
+                                      ref.watch(coursesProvider).valueOrNull;
+                                  final courses = coursesResult?.when(
+                                        success: (list) => list,
+                                        failure: (_) => const <CourseModel>[],
+                                      ) ??
+                                      const <CourseModel>[];
+                                  final inProgress = courses
+                                      .where((c) => c.progress > 0 && c.progress < 1.0)
+                                      .toList();
+                                  final activeCourse = inProgress.isNotEmpty
+                                      ? inProgress.first
+                                      : (courses.isNotEmpty ? courses.first : null);
+                                  final displayTitle = activeCourse?.title ??
+                                      (entity.currentCourseTitle.isNotEmpty
+                                          ? entity.currentCourseTitle
+                                          : 'No active course');
+                                  final displaySubtitle = activeCourse != null
+                                      ? '${activeCourse.totalModules} modules · ${AppFormatters.difficultyLabel(activeCourse.difficulty.name)}'
+                                      : (entity.currentModuleTitle.isNotEmpty
+                                          ? entity.currentModuleTitle
+                                          : 'Start learning today.');
+                                  final ringProgress = (activeCourse?.progress ??
+                                          entity.courseCompletionPercentage)
+                                      .clamp(0.0, 1.0);
+                                  final pctInt = (ringProgress * 100).round();
+
+                                  return Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 58,
+                                        height: 58,
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            SizedBox(
+                                              width: 58,
+                                              height: 58,
+                                              child: CircularProgressIndicator(
+                                                value: ringProgress,
+                                                strokeWidth: 5.5,
+                                                backgroundColor:
+                                                    foren.surfaceRaised1,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<Color>(
+                                                  colorScheme.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '$pctInt%',
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                color: colorScheme.onSurface,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                fontFamily: 'Outfit',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ],
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              displayTitle,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                color: colorScheme.primary,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              displaySubtitle,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: foren.textSecondary,
+                                                fontSize: 11,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(3),
+                                              child: LinearProgressIndicator(
+                                                value: ringProgress,
+                                                minHeight: 4,
+                                                backgroundColor:
+                                                    foren.surfaceRaised1,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<Color>(
+                                                  colorScheme.primary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -518,7 +568,7 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    ' •  evidence collected',
+                                    '${AppFormatters.statusLabel(entity.caseStatus)} · ${entity.evidenceCount} evidence collected',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: foren.textSecondary,
                                       fontSize: 11,
@@ -540,83 +590,122 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
                 ],
 
                 // ── 6. Recent Activity Section ──
-                if (entity.recentActivities.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Builder(
+                  builder: (context) {
+                    final recentAsync = ref.watch(recentActivityProvider);
+                    final apiItems = recentAsync.valueOrNull ?? const [];
+                    final displayActivities = apiItems.isNotEmpty
+                        ? apiItems
+                              .take(3)
+                              .map(
+                                (a) => (
+                                  title: AppFormatters.activityTitle(
+                                    type: a.type,
+                                    rawTitle: a.title,
+                                    subtitle: a.subtitle,
+                                    xp: a.xp,
+                                  ),
+                                  subtitle: AppFormatters.statusLabel(a.subtitle),
+                                  time: AppFormatters.relativeTime(a.timestamp),
+                                ),
+                              )
+                              .toList()
+                        : entity.recentActivities
+                              .take(3)
+                              .map(
+                                (a) => (
+                                  title: AppFormatters.activityTitle(
+                                    type: a.type,
+                                    rawTitle: a.title,
+                                    subtitle: a.subtitle,
+                                  ),
+                                  subtitle: AppFormatters.statusLabel(a.subtitle),
+                                  time: AppFormatters.relativeTime(a.timestamp),
+                                ),
+                              )
+                              .toList();
+
+                    if (displayActivities.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Recent Activity',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Outfit',
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Recent Activity',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'Outfit',
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () =>
+                                    context.push(RouteConstants.notifications),
+                                child: Text(
+                                  'View All',
+                                  style: TextStyle(
+                                    color: colorScheme.primary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        GestureDetector(
-                          onTap: () =>
-                              context.push(RouteConstants.notifications),
-                          child: Text(
-                            'View All',
-                            style: TextStyle(
-                              color: colorScheme.primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                        const SizedBox(height: AppSpacing.sm),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface,
+                              borderRadius: AppRadius.borderRadiusLg,
+                              border: Border.all(color: foren.borderSubtle),
+                            ),
+                            child: Column(
+                              children: [
+                                for (int i = 0;
+                                    i < displayActivities.length;
+                                    i++) ...[
+                                  _buildActivityRow(
+                                    context,
+                                    title: displayActivities[i].title,
+                                    subtitle: displayActivities[i].subtitle,
+                                    time: displayActivities[i].time,
+                                    icon: Icons.history,
+                                    iconBg: colorScheme.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    iconColor: colorScheme.primary,
+                                  ),
+                                  if (i < displayActivities.length - 1)
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: foren.borderSubtle,
+                                    ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.xxl),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: AppRadius.borderRadiusLg,
-                        border: Border.all(color: foren.borderSubtle),
-                      ),
-                      child: Column(
-                        children: entity.recentActivities.take(3).map((
-                          activity,
-                        ) {
-                          final isLast =
-                              activity == entity.recentActivities.take(3).last;
-                          return Column(
-                            children: [
-                              _buildActivityRow(
-                                context,
-                                title: activity.title,
-                                subtitle: activity.subtitle,
-                                time: activity.timestamp,
-                                icon: Icons
-                                    .history, // Should ideally map activity.iconName
-                                iconBg: colorScheme.primary.withValues(
-                                  alpha: 0.1,
-                                ),
-                                iconColor: colorScheme.primary,
-                              ),
-                              if (!isLast)
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: foren.borderSubtle,
-                                ),
-                            ],
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                ],
+                    );
+                  },
+                ),
               ]
               .animate(interval: 50.ms)
               .fade(duration: 400.ms, curve: Curves.easeOutCubic)
@@ -815,7 +904,7 @@ class _MissionControlScreenState extends ConsumerState<MissionControlScreen> {
 
               // Horizontal scrolling KEV cards
               SizedBox(
-                height: 210,
+                height: 176,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(

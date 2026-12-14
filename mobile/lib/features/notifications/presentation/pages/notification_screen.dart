@@ -5,6 +5,8 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
 import '../../../../routes/route_constants.dart';
+import '../../../../shared/states/error_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../providers/notification_providers.dart';
 
 /// Clean Material 3 Notification Screen listing security alerts and activity notifications.
@@ -122,7 +124,21 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
               onRefresh: () =>
                   notifier.fetchNotifications(unreadOnly: _unreadOnly),
               child: state.isLoading && state.notifications.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const SkeletonListState(itemCount: 5, itemHeight: 76)
+                  : (state.error != null && state.notifications.isEmpty)
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        const SizedBox(height: 60),
+                        ErrorState(
+                          title: 'Unable to load notifications',
+                          message: state.error,
+                          onRetry: () => notifier.fetchNotifications(
+                            unreadOnly: _unreadOnly,
+                          ),
+                        ),
+                      ],
+                    )
                   : filteredList.isEmpty
                   ? ListView(
                       children: [

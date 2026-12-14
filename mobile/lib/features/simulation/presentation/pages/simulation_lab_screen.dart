@@ -8,6 +8,8 @@ import '../../../../routes/route_constants.dart';
 import '../../../../shared/widgets/foren_brand_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/states/empty_state.dart';
+import '../../../../shared/states/error_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../../../../core/utils/app_error_messages.dart';
 import '../../domain/entities/simulation_scenario.dart';
 import '../../providers/simulation_provider.dart';
@@ -122,10 +124,16 @@ class _SimulationLabScreenState extends ConsumerState<SimulationLabScreen> {
 
             // ── Main Scrollable Body ──
             Expanded(
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(simulationScenariosProvider);
+                  await ref.read(simulationScenariosProvider.future);
+                },
+                color: primaryColor,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
                 padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
                 children: [
                   // ── 2. Title Section ──
@@ -249,25 +257,25 @@ class _SimulationLabScreenState extends ConsumerState<SimulationLabScreen> {
                         ),
                       );
                     },
-                    loading: () => const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(40),
-                        child: CircularProgressIndicator(),
-                      ),
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      child: SkeletonListState(itemCount: 4, itemHeight: 118),
                     ),
                     error: (err, stack) => Padding(
-                      padding: const EdgeInsets.all(40),
-                      child: EmptyState(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: ErrorState(
                         title: 'Failed to load scenarios',
                         message: AppErrorMessages.from(
                           err,
                           context: AppErrorContext.simulation,
                         ),
-                        icon: Icons.error_outline,
+                        onRetry: () =>
+                            ref.invalidate(simulationScenariosProvider),
                       ),
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ],

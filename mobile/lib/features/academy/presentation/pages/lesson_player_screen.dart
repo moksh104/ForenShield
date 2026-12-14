@@ -182,7 +182,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Text Content
+                    // Overview Content
                     Text(
                       lesson.contentText,
                       style: TextStyle(
@@ -193,11 +193,36 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    // Code Snippet Block
+                    // Key Points Callout
+                    _LessonCalloutCard(
+                      icon: Icons.check_circle_outline_rounded,
+                      accentColor: academyColor,
+                      title: 'Key Points',
+                      bullets: lesson.checklist.isNotEmpty
+                          ? lesson.checklist.map((c) => c.label).toList()
+                          : [
+                              'Preserve volatile artifacts before isolating or rebooting hosts.',
+                              'Cross-verify process, socket, and persistence indicators together.',
+                              'Record cryptographic hashes to preserve chain of custody.',
+                            ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Why It Matters Callout
+                    _LessonCalloutCard(
+                      icon: Icons.lightbulb_outline_rounded,
+                      accentColor: foren.warning.t500,
+                      title: 'Why It Matters',
+                      body:
+                          'Mastering "${lesson.title}" reduces mean-time-to-detect and ensures forensic evidence remains defensible during real incident investigations.',
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Practical Example / Code Snippet Block
                     if (lesson.codeSnippet != null &&
                         lesson.codeSnippet!.trim().isNotEmpty) ...[
                       Text(
-                        'Command / Code Example',
+                        'Practical Example',
                         style: TextStyle(
                           color: foren.textSecondary,
                           fontSize: 12,
@@ -208,6 +233,15 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
                       _CodeSnippetCard(
                         code: lesson.codeSnippet!,
                         language: lesson.codeLanguage ?? 'bash',
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ] else ...[
+                      _LessonCalloutCard(
+                        icon: Icons.terminal_rounded,
+                        accentColor: theme.colorScheme.primary,
+                        title: 'Example Workflow',
+                        body:
+                            'Capture system telemetry first, correlate suspicious entries against baseline timelines, and validate findings against known indicators before escalating.',
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
@@ -308,6 +342,86 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LessonCalloutCard extends StatelessWidget {
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final List<String> bullets;
+  final String? body;
+
+  const _LessonCalloutCard({
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    this.bullets = const [],
+    this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foren = theme.extension<ForenColors>()!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: 0.08),
+        borderRadius: AppRadius.borderRadiusMd,
+        border: Border.all(color: accentColor.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 17, color: accentColor),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (body != null && body!.isNotEmpty)
+            Text(
+              body!,
+              style: TextStyle(
+                color: foren.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          for (final b in bullets)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('• ', style: TextStyle(color: accentColor, fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: Text(
+                      b,
+                      style: TextStyle(
+                        color: foren.textSecondary,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

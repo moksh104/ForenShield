@@ -69,7 +69,7 @@ void main() {
   });
 
   group('TerminalRunnerScreen Widget Tests', () {
-    testWidgets('renders white theme terminal screen and input', (tester) async {
+    testWidgets('renders dark theme terminal screen and input', (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(

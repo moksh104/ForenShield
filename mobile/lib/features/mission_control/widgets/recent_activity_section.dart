@@ -43,7 +43,7 @@ class RecentActivitySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayItems = items.isEmpty ? defaults : items;
+    final displayItems = items;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

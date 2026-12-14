@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/progress/lesson_progress_bar.dart';
 import '../../../../routes/route_constants.dart';
 import '../../data/datasources/simulation_mock_data.dart';
@@ -313,16 +312,14 @@ class _TerminalRunnerScreenState extends ConsumerState<TerminalRunnerScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(terminalRunnerProvider(widget.scenarioId));
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    // Palette aligned with ForenShield White Theme
-    final bgColor = isDark ? ForenNeutralDark.bgBase : const Color(0xFFF8FAFC);
-    final cardBg = isDark ? ForenNeutralDark.bgSurface : Colors.white;
-    final textPrimary = isDark ? ForenNeutralDark.textPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark ? ForenNeutralDark.textSecondary : const Color(0xFF64748B);
-    final borderColor = isDark ? ForenNeutralDark.borderDefault : const Color(0xFFE2E8F0);
-    const primaryBlue = Color(0xFF2563EB);
+    // Dark-themed interactive security terminal palette
+    const bgColor = Color(0xFF0B1120);
+    const cardBg = Color(0xFF0F172A);
+    const textPrimary = Color(0xFFE2E8F0);
+    const textSecondary = Color(0xFF94A3B8);
+    const borderColor = Color(0xFF1E293B);
+    const primaryBlue = Color(0xFF38BDF8);
 
     ref.listen(
       terminalRunnerProvider(widget.scenarioId).select((s) => s.lines.length),
@@ -387,9 +384,9 @@ class _TerminalRunnerScreenState extends ConsumerState<TerminalRunnerScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFF1E293B),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: const Color(0xFF334155)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -452,13 +449,13 @@ class _TerminalRunnerScreenState extends ConsumerState<TerminalRunnerScreen> {
                 margin: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, 0),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: const Color(0xFF052E16),
                   borderRadius: AppRadius.borderRadiusMd,
-                  border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
+                  border: Border.all(color: const Color(0xFF22C55E), width: 1.2),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 22),
+                    const Icon(Icons.check_circle_rounded, color: Color(0xFF4ADE80), size: 22),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -469,12 +466,12 @@ class _TerminalRunnerScreenState extends ConsumerState<TerminalRunnerScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF15803D),
+                              color: Color(0xFFBBF7D0),
                             ),
                           ),
                           Text(
                             '+${state.scenario?.xpReward ?? 350} XP Awarded • System secured',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF166534)),
+                            style: const TextStyle(fontSize: 11, color: Color(0xFF86EFAC)),
                           ),
                         ],
                       ),
@@ -564,14 +561,14 @@ class _WhiteTerminalPanel extends StatelessWidget {
               const TextSpan(
                 text: 'root@forenshield:~# ',
                 style: TextStyle(
-                  color: Color(0xFF2563EB),
+                  color: Color(0xFF3FB950),
                   fontWeight: FontWeight.w800,
                 ),
               ),
               TextSpan(
                 text: cmd,
                 style: const TextStyle(
-                  color: Color(0xFF0F172A),
+                  color: Color(0xFFE6EDF3),
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -586,27 +583,27 @@ class _WhiteTerminalPanel extends StatelessWidget {
 
     switch (line.type) {
       case TerminalLineType.system:
-        textColor = const Color(0xFF475569); // Slate-600
+        textColor = const Color(0xFF8B949E);
         fontWeight = FontWeight.w600;
         break;
       case TerminalLineType.command:
-        textColor = const Color(0xFF0F172A);
+        textColor = const Color(0xFFE6EDF3);
         fontWeight = FontWeight.w700;
         break;
       case TerminalLineType.warning:
-        textColor = const Color(0xFFD97706); // Amber-600 (readable on white)
+        textColor = const Color(0xFFFBBF24);
         fontWeight = FontWeight.w600;
         break;
       case TerminalLineType.success:
-        textColor = const Color(0xFF16A34A); // Emerald-600 (crisp on white)
+        textColor = const Color(0xFF4ADE80);
         fontWeight = FontWeight.w700;
         break;
       case TerminalLineType.error:
-        textColor = const Color(0xFFDC2626); // Red-600
+        textColor = const Color(0xFFF87171);
         fontWeight = FontWeight.w600;
         break;
       case TerminalLineType.output:
-        textColor = const Color(0xFF1E293B); // Slate-800
+        textColor = const Color(0xFFCBD5E1);
         break;
     }
 
@@ -630,12 +627,12 @@ class _WhiteTerminalPanel extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF0D1117),
         borderRadius: AppRadius.borderRadiusLg,
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        border: Border.all(color: const Color(0xFF30363D), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -643,14 +640,14 @@ class _WhiteTerminalPanel extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Terminal Window Title Header (Light Gray / Off-White)
+          // Terminal Window Title Header (Dark Theme)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+              color: Color(0xFF161B22),
               borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
               border: Border(
-                bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+                bottom: BorderSide(color: Color(0xFF30363D), width: 1.0),
               ),
             ),
             child: Row(
@@ -658,13 +655,13 @@ class _WhiteTerminalPanel extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: const Color(0xFF1F2937),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: const Icon(
                     Icons.terminal_rounded,
                     size: 13,
-                    color: Color(0xFF2563EB),
+                    color: Color(0xFF38BDF8),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -674,7 +671,7 @@ class _WhiteTerminalPanel extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF334155),
+                      color: Color(0xFFE2E8F0),
                       fontFamily: 'monospace',
                       letterSpacing: -0.2,
                     ),
@@ -695,21 +692,21 @@ class _WhiteTerminalPanel extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                    color: const Color(0xFF052E16),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFF86EFAC)),
+                    border: Border.all(color: const Color(0xFF16A34A)),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.circle, size: 6, color: Color(0xFF16A34A)),
+                      Icon(Icons.circle, size: 6, color: Color(0xFF4ADE80)),
                       SizedBox(width: 4),
                       Text(
                         'LIVE',
                         style: TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF15803D),
+                          color: Color(0xFF4ADE80),
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -720,10 +717,10 @@ class _WhiteTerminalPanel extends StatelessWidget {
             ),
           ),
 
-          // Output Stream (Pure White Background)
+          // Output Stream (Dark Background)
           Expanded(
             child: Container(
-              color: Colors.white,
+              color: const Color(0xFF0D1117),
               child: ListView.builder(
                 controller: scrollCtrl,
                 padding: const EdgeInsets.all(12),
@@ -759,16 +756,9 @@ class _WhiteCommandInput extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF161B22),
         borderRadius: AppRadius.borderRadiusMd,
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFF30363D), width: 1.2),
       ),
       child: Row(
         children: [
@@ -777,7 +767,7 @@ class _WhiteCommandInput extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'monospace',
               fontSize: 12,
-              color: Color(0xFF2563EB),
+              color: Color(0xFF3FB950),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -789,9 +779,9 @@ class _WhiteCommandInput extends StatelessWidget {
                 fontFamily: 'monospace',
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A), // Dark text on white
+                color: Color(0xFFE6EDF3),
               ),
-              cursorColor: const Color(0xFF2563EB),
+              cursorColor: const Color(0xFF38BDF8),
               decoration: const InputDecoration(
                 hintText: 'Type command (e.g. netstat, pkill, iptables)...',
                 hintStyle: TextStyle(
@@ -859,16 +849,9 @@ class _WhiteObjectivesPanel extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(AppSpacing.md, 4, AppSpacing.md, AppSpacing.md),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF0F172A),
         borderRadius: AppRadius.borderRadiusLg,
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFF1E293B), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -879,7 +862,7 @@ class _WhiteObjectivesPanel extends StatelessWidget {
               const Icon(
                 Icons.assignment_turned_in_outlined,
                 size: 17,
-                color: Color(0xFF2563EB),
+                color: Color(0xFF38BDF8),
               ),
               const SizedBox(width: 6),
               const Text(
@@ -888,22 +871,22 @@ class _WhiteObjectivesPanel extends StatelessWidget {
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   fontFamily: 'Outfit',
-                  color: Color(0xFF0F172A),
+                  color: Color(0xFFE2E8F0),
                 ),
               ),
               const Spacer(),
-              Text(
+              const Text(
                 'Remediation steps',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Colors.grey.shade500,
+                  color: Color(0xFF94A3B8),
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          const Divider(color: Color(0xFFF1F5F9), height: 12),
+          const Divider(color: Color(0xFF1E293B), height: 12),
 
           // Scrollable list of objectives
           Expanded(
@@ -955,10 +938,10 @@ class _WhiteObjectiveItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: done ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+        color: done ? const Color(0xFF052E16) : const Color(0xFF161B22),
         borderRadius: AppRadius.borderRadiusSm,
         border: Border.all(
-          color: done ? const Color(0xFFBBF7D0) : const Color(0xFFE2E8F0),
+          color: done ? const Color(0xFF16A34A) : const Color(0xFF30363D),
           width: 1.0,
         ),
       ),
@@ -970,7 +953,7 @@ class _WhiteObjectiveItem extends StatelessWidget {
             child: Icon(
               done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
               size: 16,
-              color: done ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+              color: done ? const Color(0xFF4ADE80) : const Color(0xFF64748B),
             ),
           ),
           const SizedBox(width: 8),
@@ -983,7 +966,7 @@ class _WhiteObjectiveItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: done ? const Color(0xFF15803D) : const Color(0xFF0F172A),
+                    color: done ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
                     decoration: done ? TextDecoration.lineThrough : null,
                   ),
                 ),
@@ -993,7 +976,7 @@ class _WhiteObjectiveItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.3,
-                    color: done ? const Color(0xFF166534) : const Color(0xFF64748B),
+                    color: done ? const Color(0xFF4ADE80) : const Color(0xFF94A3B8),
                   ),
                 ),
               ],
@@ -1020,14 +1003,14 @@ class _WhiteQuickChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
+            color: const Color(0xFF1E293B),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
+            border: Border.all(color: const Color(0xFF38BDF8)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.terminal_rounded, size: 11, color: Color(0xFF2563EB)),
+              const Icon(Icons.terminal_rounded, size: 11, color: Color(0xFF38BDF8)),
               const SizedBox(width: 4),
               Text(
                 label,
@@ -1035,7 +1018,7 @@ class _WhiteQuickChip extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'monospace',
-                  color: Color(0xFF2563EB),
+                  color: Color(0xFF38BDF8),
                 ),
               ),
             ],

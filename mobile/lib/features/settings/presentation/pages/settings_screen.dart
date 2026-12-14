@@ -42,79 +42,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ── Account Dialogs ────────────────────────────────────────────────────────
 
-  void _showChangePasswordDialog() {
-    final theme = Theme.of(context);
-    final foren = theme.extension<ForenColors>() ?? ForenColors.dark;
-    final currentCtrl = TextEditingController();
-    final newCtrl = TextEditingController();
-    final confirmCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: theme.colorScheme.surface,
-        title: Text(
-          'Change Password',
-          style: TextStyle(
-            color: theme.colorScheme.onSurface,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: currentCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Current Password',
-                prefixIcon: Icon(Icons.lock_outline_rounded),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'New Password',
-                prefixIcon: Icon(Icons.lock_reset_rounded),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: confirmCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Confirm New Password',
-                prefixIcon: Icon(Icons.check_circle_outline_rounded),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: foren.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (newCtrl.text.isNotEmpty && newCtrl.text == confirmCtrl.text) {
-                Navigator.pop(ctx);
-                context.showSuccessSnackBar('Password changed successfully.');
-              } else {
-                context.showErrorSnackBar(
-                  'Passwords don\'t match. Please check and try again.',
-                );
-              }
-            },
-            child: const Text('Update Password'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _handleLogout() async {
     final confirmed = await SettingsDialog.showConfirmation(
       context: context,
@@ -133,19 +60,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     context.showSuccessSnackBar('You\'re signed out.');
     context.go(RouteConstants.login);
-  }
-
-  Future<void> _handleDataExport() async {
-    _notify('Preparing your data for export...');
-    try {
-      // In a real app we would download it to a file. We will simulate success here or use Dio directly.
-      await Future.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
-      _notify('Data export complete. Check your downloads folder.');
-    } catch (e) {
-      if (!mounted) return;
-      _notify('Failed to export data.');
-    }
   }
 
   void _showDeleteAccountDialog() {
@@ -270,51 +184,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  // ── Security Pickers ───────────────────────────────────────────────────────
-
-  void _showSessionTimeoutDialog() async {
-    final settings = ref.read(settingsProvider);
-    final selected = await SettingsDialog.showOptionPicker<int>(
-      context: context,
-      title: 'Automatic Session Timeout',
-      currentValue: settings.autoLogoutMinutes,
-      options: [
-        {'label': '5 Minutes', 'value': 5},
-        {'label': '15 Minutes (Default)', 'value': 15},
-        {'label': '30 Minutes', 'value': 30},
-        {'label': 'Never', 'value': 0},
-      ],
-    );
-
-    if (selected != null) {
-      ref.read(settingsProvider.notifier).setAutoLogoutMinutes(selected);
-      _notify('Session timeout set');
-    }
-  }
-
-  // ── Application Pickers ────────────────────────────────────────────────────
-
-  void _showLanguageDialog() async {
-    final settings = ref.read(settingsProvider);
-    final selected = await SettingsDialog.showOptionPicker<String>(
-      context: context,
-      title: 'Select Application Language',
-      currentValue: settings.selectedLanguage,
-      options: [
-        {'label': 'English (US)', 'value': 'English (US)'},
-        {'label': 'Spanish (Español)', 'value': 'Spanish (Español)'},
-        {'label': 'French (Français)', 'value': 'French (Français)'},
-        {'label': 'German (Deutsch)', 'value': 'German (Deutsch)'},
-        {'label': 'Japanese (日本語)', 'value': 'Japanese (日本語)'},
-      ],
-    );
-
-    if (selected != null) {
-      ref.read(settingsProvider.notifier).setLanguage(selected);
-      _notify('Language set to $selected');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -341,17 +210,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 showDivider: true,
               ),
               SettingsTile(
-                icon: Icons.lock_reset_rounded,
-                title: 'Change Password',
-                subtitle: 'Update your login password',
-                onTap: _showChangePasswordDialog,
-                showDivider: true,
-              ),
-              SettingsTile(
                 icon: Icons.logout_rounded,
-                iconColor: foren.critical.t300,
+                iconColor: foren.warning.t500,
                 title: 'Logout',
-                subtitle: 'Terminate current active session',
+                subtitle: 'Sign out of your active session safely',
                 isDestructive: true,
                 trailing: _isLoggingOut
                     ? const SizedBox(
@@ -359,7 +221,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : null,
+                    : const Icon(Icons.chevron_right_rounded),
                 onTap: _handleLogout,
                 showDivider: true,
               ),
@@ -367,8 +229,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: Icons.person_remove_rounded,
                 iconColor: foren.critical.t500,
                 title: 'Delete Account',
-                subtitle: 'Permanently remove your account and data',
+                subtitle: 'Permanently delete your account and stored data',
                 isDestructive: true,
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _showDeleteAccountDialog(),
                 showDivider: false,
               ),
@@ -505,23 +368,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Security',
             headerIcon: Icons.security_rounded,
             children: [
-              SettingsSwitch(
-                icon: Icons.fingerprint_rounded,
-                title: 'Biometric Authentication',
-                subtitle: 'Unlock with Fingerprint (Local preference only)',
-                value: settings.biometricLogin,
-                onChanged: notifier.toggleBiometricLogin,
-                showDivider: true,
-              ),
-              SettingsTile(
-                icon: Icons.timer_outlined,
-                title: 'Session Timeout',
-                subtitle: settings.autoLogoutMinutes == 0
-                    ? 'Never'
-                    : '${settings.autoLogoutMinutes} Minutes',
-                onTap: _showSessionTimeoutDialog,
-                showDivider: true,
-              ),
               SettingsTile(
                 icon: Icons.devices_other_rounded,
                 title: 'Device Management',
@@ -565,13 +411,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 showDivider: true,
               ),
               SettingsTile(
-                icon: Icons.download_rounded,
-                title: 'Download My Data',
-                subtitle: 'Request a copy of your account data',
-                onTap: () => _handleDataExport(),
-                showDivider: true,
-              ),
-              SettingsTile(
                 icon: Icons.cleaning_services_rounded,
                 title: 'Clear Cache',
                 subtitle: 'Remove temporary files & images',
@@ -589,21 +428,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Application',
             headerIcon: Icons.app_settings_alt_rounded,
             children: [
-              SettingsTile(
-                icon: Icons.language_rounded,
-                title: 'Language Selection',
-                subtitle: settings.selectedLanguage,
-                onTap: _showLanguageDialog,
-                showDivider: true,
-              ),
-              SettingsSwitch(
-                icon: Icons.system_update_rounded,
-                title: 'Auto-Update Preferences',
-                subtitle: 'Automatically download patch updates',
-                value: settings.autoUpdates,
-                onChanged: notifier.toggleAutoUpdates,
-                showDivider: true,
-              ),
               SettingsTile(
                 icon: Icons.storage_rounded,
                 title: 'Storage Management',
@@ -629,19 +453,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
 
-          // ── SECTION 7: DEVELOPER & ADVANCED ─────────────────────────────
+          // ── SECTION 7: ADVANCED ─────────────────────────────────────────
           SettingsSection(
             title: 'Advanced',
-            headerIcon: Icons.developer_mode_rounded,
+            headerIcon: Icons.tune_rounded,
             children: [
-              SettingsSwitch(
-                icon: Icons.bug_report_rounded,
-                title: 'Developer Mode',
-                subtitle: 'Enable advanced logging and debugging tools',
-                value: settings.developerMode,
-                onChanged: notifier.toggleDeveloperMode,
-                showDivider: true,
-              ),
               SettingsTile(
                 icon: Icons.restore_rounded,
                 iconColor: foren.critical.t500,

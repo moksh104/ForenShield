@@ -10,7 +10,7 @@ import '../../../../shared/widgets/foren_brand_header.dart';
 import '../../presentation/providers/course_provider.dart';
 import '../../../../shared/states/empty_state.dart';
 import '../../../../shared/states/error_state.dart';
-import '../../../../shared/states/loading_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../widgets/category_filter_bar.dart';
 import '../widgets/course_card.dart';
 
@@ -252,7 +252,10 @@ class CourseListScreen extends ConsumerWidget {
     switch (state.status) {
       case CourseStatus.initial:
       case CourseStatus.loading:
-        return const LoadingState(message: 'Loading courses...');
+        return const Padding(
+          padding: EdgeInsets.all(AppSpacing.lg),
+          child: SkeletonListState(itemCount: 4, itemHeight: 112),
+        );
 
       case CourseStatus.error:
         return ErrorState(

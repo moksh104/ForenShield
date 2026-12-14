@@ -7,6 +7,8 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
 import '../../../../routes/route_constants.dart';
+import '../../../../shared/states/error_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../../providers/reports_provider.dart';
 import '../widgets/reports_dashboard_header.dart';
 import '../widgets/security_heat_map_widget.dart';
@@ -20,6 +22,7 @@ class ReportsListScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final foren = theme.extension<ForenColors>()!;
     final reports = ref.watch(reportsProvider);
+    final notifier = ref.read(reportsProvider.notifier);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -108,8 +111,16 @@ class ReportsListScreen extends ConsumerWidget {
 
               const SizedBox(height: AppSpacing.xs),
 
-              // 4. Empty State or Reports list cards
-              if (reports.isEmpty)
+              // 4. Loading Skeleton, Error/Retry, Empty State, or Reports list cards
+              if (notifier.isLoading && reports.isEmpty)
+                const SkeletonListState(itemCount: 3, itemHeight: 112, padding: EdgeInsets.zero)
+              else if (notifier.errorMessage != null && reports.isEmpty)
+                ErrorState(
+                  title: 'Unable to load reports',
+                  message: notifier.errorMessage,
+                  onRetry: () => notifier.loadReports(),
+                )
+              else if (reports.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
                   child: GlassEffect(

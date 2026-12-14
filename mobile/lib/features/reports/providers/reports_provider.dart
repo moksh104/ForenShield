@@ -18,6 +18,8 @@ class ReportsNotifier extends StateNotifier<List<ReportCase>> {
   final ReportsRemoteDataSource _dataSource;
   bool _isLoading = false;
   bool get isLoading => _isLoading;
+  String? _errorMessage;
+  String? get errorMessage => _errorMessage;
 
   ReportsNotifier(this._dataSource) : super(const []) {
     loadReports();
@@ -25,15 +27,18 @@ class ReportsNotifier extends StateNotifier<List<ReportCase>> {
 
   Future<void> loadReports({String? category, String? search}) async {
     _isLoading = true;
+    _errorMessage = null;
+    if (mounted) state = [...state];
     try {
       final fetched = await _dataSource.getReports(category: category, search: search);
       if (mounted) {
+        _isLoading = false;
         state = fetched;
       }
-    } catch (_) {
-      // Keep existing state on error
-    } finally {
+    } catch (e) {
       _isLoading = false;
+      _errorMessage = 'Failed to load incident reports. Pull or tap retry to reload.';
+      if (mounted) state = [...state];
     }
   }
 

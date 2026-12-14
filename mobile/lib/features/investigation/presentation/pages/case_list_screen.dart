@@ -7,6 +7,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
 import '../../../../routes/route_constants.dart';
 import '../../../../core/components/foren_navigation.dart';
+import '../../../../shared/states/error_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../../../../shared/widgets/foren_brand_header.dart';
 import '../../domain/entities/investigation_entity.dart';
 import '../providers/investigation_provider.dart';
@@ -160,10 +162,16 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
 
             // ── Main Scrollable Body ──
             Expanded(
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await notifier.loadCases();
+                  await ref.read(profileProvider.notifier).loadProfile();
+                },
+                color: primaryColor,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
                 padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
                 children: [
                   // ── 2. Title Section + My Cases Button ──
@@ -547,6 +555,7 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
                   ),
                 ],
               ),
+              ),
             ),
           ],
         ),
@@ -560,35 +569,19 @@ class _CaseListScreenState extends ConsumerState<CaseListScreen> {
     InvestigationNotifier notifier,
     ForenColors foren,
   ) {
-    final primaryColor = AppColors.primary;
-
     switch (state.status) {
       case InvestigationStatus.initial:
       case InvestigationStatus.loading:
         return const Padding(
-          padding: EdgeInsets.all(AppSpacing.xxl),
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: SkeletonListState(itemCount: 4, itemHeight: 112),
         );
 
       case InvestigationStatus.error:
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.error_outline, color: foren.critical.t500, size: 48),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                state.errorMessage ?? 'Failed to load cases.',
-                style: TextStyle(color: foren.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ElevatedButton(
-                onPressed: () => notifier.loadCases(),
-                style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        return ErrorState(
+          title: 'Failed to load cases',
+          message: state.errorMessage ?? 'Unable to fetch investigation cases.',
+          onRetry: () => notifier.loadCases(),
         );
 
       case InvestigationStatus.empty:

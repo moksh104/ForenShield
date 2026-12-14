@@ -84,7 +84,52 @@ class LessonDetailScreen extends ConsumerWidget {
                   Text(
                     lesson.description,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Key Points',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '• Understand core forensic concepts behind ${lesson.title}.',
+                          style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                        ),
+                        Text(
+                          '• Apply step-by-step verification checks before remediation.',
+                          style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Why It Matters',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Accurate triage preserves digital evidence integrity and speeds up containment during live incidents.',
+                          style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),

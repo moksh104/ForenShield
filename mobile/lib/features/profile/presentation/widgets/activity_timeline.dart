@@ -3,6 +3,7 @@ import '../../../../core/effects/glass_effect.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/profile_entity.dart';
 
 /// Activity timeline & recent XP log section.
@@ -134,7 +135,11 @@ class ActivityTimeline extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        item.title,
+                                        AppFormatters.activityTitle(
+                                          type: item.source,
+                                          rawTitle: item.title,
+                                          subtitle: item.source,
+                                        ),
                                         style: theme.textTheme.bodyMedium
                                             ?.copyWith(
                                               color:
@@ -144,7 +149,7 @@ class ActivityTimeline extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${item.source} · ${item.timestamp}',
+                                        '${AppFormatters.statusLabel(item.source)} · ${AppFormatters.relativeTime(item.timestamp)}',
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
                                               color: foren.textSecondary,

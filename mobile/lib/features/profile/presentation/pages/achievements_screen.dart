@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
+import '../../../../shared/states/error_state.dart';
+import '../../../../shared/states/skeleton_state.dart';
 import '../providers/profile_provider.dart';
 
 /// Achievements & Badge Vault Screen.
@@ -40,10 +42,26 @@ class AchievementsScreen extends ConsumerWidget {
       body: Stack(
         children: [
           SafeArea(
-            child: profile == null
-                ? Center(child: CircularProgressIndicator(color: primaryColor))
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+            child: RefreshIndicator(
+              onRefresh: () =>
+                  ref.read(profileProvider.notifier).loadProfile(forceLoading: true),
+              color: primaryColor,
+              child: profile == null
+                  ? (state.status == ProfileStatus.error
+                        ? ErrorState(
+                            title: 'Unable to load achievements',
+                            message: state.errorMessage ?? 'Please try again.',
+                            onRetry: () => ref
+                                .read(profileProvider.notifier)
+                                .loadProfile(forceLoading: true),
+                          )
+                        : const Padding(
+                            padding: EdgeInsets.all(AppSpacing.lg),
+                            child: SkeletonListState(itemCount: 5, itemHeight: 92),
+                          ))
+                  : SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(AppSpacing.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -249,6 +267,7 @@ class AchievementsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+            ),
           ),
         ],
       ),
