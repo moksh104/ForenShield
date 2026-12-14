@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rate_limiter.php';
 
 use Firebase\JWT\JWT;
 
@@ -19,6 +20,8 @@ if (!$email || !$otpCode) {
 
     exit;
 }
+
+enforceRateLimit('verify_otp', $email);
 
 $db = getDb();
 
@@ -85,9 +88,23 @@ $accessToken = JWT::encode(
 );
 
 $refreshToken = bin2hex(random_bytes(32));
+$refreshTokenHash = hashRefreshToken($refreshToken);
+
+$stmt = $db->prepare(
+    'INSERT INTO refresh_tokens (user_id, refresh_token, created_at) VALUES (:user_id, :refresh_token, NOW())'
+);
+$stmt->execute([
+    ':user_id' => $record['user_id'],
+    ':refresh_token' => $refreshTokenHash,
+]);
 
 echo json_encode([
     'success' => true,
     'accessToken' => $accessToken,
-    'refreshToken' => $refreshToken
+    'refreshToken' => $refreshToken,
+    'user' => [
+        'id' => (string)$record['user_id'],
+        'email' => $record['email'],
+        'displayName' => $record['full_name'],
+    ],
 ]);

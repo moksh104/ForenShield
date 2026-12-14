@@ -1,26 +1,42 @@
 <?php
 
 require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/env_loader.php';
+
+function failMissingConfig(string $missingKey): void
+{
+    error_log("[ForenShield Config Error] Missing required environment variable: $missingKey");
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=UTF-8');
+        http_response_code(500);
+    }
+    die(json_encode(['error' => 'Server configuration error.']));
+}
+
+function requireEnvValue(string $key): string
+{
+    $val = getenv($key);
+    if ($val === false || trim($val) === '') {
+        failMissingConfig($key);
+    }
+    return trim($val);
+}
 
 // ======================================
-// JWT CONFIGURATION
+// ENV-ONLY SECRETS & API KEYS
 // ======================================
 
-define('JWT_SECRET', getenv('JWT_SECRET') ?: 'forenshield_super_secret_key');
+define('JWT_SECRET', requireEnvValue('JWT_SECRET'));
+define('CLOUDINARY_CLOUD_NAME', requireEnvValue('CLOUDINARY_CLOUD_NAME'));
+define('CLOUDINARY_API_KEY', requireEnvValue('CLOUDINARY_API_KEY'));
+define('CLOUDINARY_API_SECRET', requireEnvValue('CLOUDINARY_API_SECRET'));
+define('VT_API_KEY', requireEnvValue('VT_API_KEY'));
 
-// ======================================
-// CLOUDINARY CONFIGURATION
-// ======================================
-
-define('CLOUDINARY_CLOUD_NAME', getenv('CLOUDINARY_CLOUD_NAME') ?: 'n82axrnr');
-define('CLOUDINARY_API_KEY', getenv('CLOUDINARY_API_KEY') ?: '213326428898443');
-define('CLOUDINARY_API_SECRET', getenv('CLOUDINARY_API_SECRET') ?: 'Mw3KpnWvAUJJ7lNhJ1LpZ9qSrAU');
-
-// ======================================
-// VIRUSTOTAL CONFIGURATION
-// ======================================
-
-define('VT_API_KEY', getenv('VT_API_KEY') ?: 'e9d05d77b9b241f99983982faf4d8679932e4d3eb7a8e050c67100d88a5fdf08');
+// Validate required DB credentials upfront
+requireEnvValue('DB_HOST');
+requireEnvValue('DB_NAME');
+requireEnvValue('DB_USER');
+requireEnvValue('DB_PASS');
 
 // ======================================
 // DATABASE CONNECTION
@@ -28,12 +44,12 @@ define('VT_API_KEY', getenv('VT_API_KEY') ?: 'e9d05d77b9b241f99983982faf4d867993
 
 function getDb()
 {
-    $host = getenv('DB_HOST') ?: 'ep-rapid-silence-az1vo4jb-pooler.c-3.ap-southeast-1.aws.neon.tech';
+    $host = requireEnvValue('DB_HOST');
     $port = getenv('DB_PORT') ?: '5432';
-    $database = getenv('DB_NAME') ?: 'neondb';
-    $username = getenv('DB_USER') ?: 'neondb_owner';
-    $password = getenv('DB_PASS') ?: 'npg_mdbt5VvuLc2T';
-    $endpoint = getenv('DB_ENDPOINT') ?: 'ep-rapid-silence-az1vo4jb';
+    $database = requireEnvValue('DB_NAME');
+    $username = requireEnvValue('DB_USER');
+    $password = requireEnvValue('DB_PASS');
+    $endpoint = getenv('DB_ENDPOINT') ?: '';
     $sslmode = getenv('DB_SSL_MODE') ?: 'require';
 
     try {
@@ -55,14 +71,16 @@ function getDb()
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
-                PDO::ATTR_PERSISTENT => true,
-                PDO::ATTR_TIMEOUT => 5,
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => 8,
             ]
         );
     } catch (PDOException $e) {
         error_log('[DB Connection Error] ' . $e->getMessage());
-        header('Content-Type: application/json');
-        http_response_code(500);
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=UTF-8');
+            http_response_code(500);
+        }
         die(json_encode(['error' => 'Database connection failed. Please try again later.']));
     }
 }

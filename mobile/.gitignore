@@ -47,3 +47,11 @@ app.*.map.json
 
 # Scratch & benchmark scripts
 scratch/
+
+# Local environment secrets (use .env.example as template)
+.env
+.env.*
+api/.env
+api/.env.*
+!.env.example
+!api/.env.example

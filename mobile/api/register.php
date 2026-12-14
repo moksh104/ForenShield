@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rate_limiter.php';
 
 use Firebase\JWT\JWT;
 
@@ -21,6 +22,8 @@ if (!$fullName || !$email || !$password) {
 
     exit;
 }
+
+enforceRateLimit('register', $email);
 
 try {
     $db = getDb();
@@ -77,6 +80,7 @@ try {
     );
 
     $refreshToken = bin2hex(random_bytes(32));
+    $refreshTokenHash = hashRefreshToken($refreshToken);
 
     $stmt = $db->prepare(
         'INSERT INTO refresh_tokens
@@ -87,7 +91,7 @@ try {
 
     $stmt->execute([
         'user_id' => $userId,
-        'refresh_token' => $refreshToken
+        'refresh_token' => $refreshTokenHash
     ]);
 
     echo json_encode([

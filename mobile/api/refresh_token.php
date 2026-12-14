@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rate_limiter.php';
 use Firebase\JWT\JWT;
 
 $rawInput = file_get_contents('php://input');
@@ -22,13 +23,14 @@ if (!$refreshToken) {
 
 try {
     $db = getDb();
+    $refreshTokenHash = hashRefreshToken($refreshToken);
     $stmt = $db->prepare(
         'SELECT r.user_id, u.email, u.full_name
          FROM refresh_tokens r
          JOIN users u ON u.id = r.user_id
          WHERE r.refresh_token = :refresh_token'
     );
-    $stmt->execute(['refresh_token' => $refreshToken]);
+    $stmt->execute(['refresh_token' => $refreshTokenHash]);
     $record = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$record) {

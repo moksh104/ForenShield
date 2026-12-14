@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rate_limiter.php';
 
 $payload = json_decode(file_get_contents('php://input'), true);
 $email = trim($payload['email'] ?? '');
@@ -11,6 +12,8 @@ if (!$email) {
     echo json_encode(['error' => 'Email is required.']);
     exit;
 }
+
+enforceRateLimit('forgot_password', $email);
 
 $db = getDb();
 $stmt = $db->prepare('SELECT id, full_name FROM users WHERE email = :email');

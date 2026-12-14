@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/rate_limiter.php';
 
 use Firebase\JWT\JWT;
 
@@ -14,6 +15,8 @@ if (!$email || !$password) {
     echo json_encode(['error' => 'Email and password are required.']);
     exit;
 }
+
+enforceRateLimit('login', $email);
 
 try {
     $db = getDb();
@@ -40,8 +43,9 @@ try {
     );
 
     $refreshToken = bin2hex(random_bytes(32));
+    $refreshTokenHash = hashRefreshToken($refreshToken);
     $stmt = $db->prepare('INSERT INTO refresh_tokens (user_id, refresh_token, created_at) VALUES (:user_id, :refresh_token, NOW())');
-    $stmt->execute(['user_id' => $user['id'], 'refresh_token' => $refreshToken]);
+    $stmt->execute(['user_id' => $user['id'], 'refresh_token' => $refreshTokenHash]);
 
     $deviceName = $payload['device_name'] ?? 'Unknown Device';
     $platform = $payload['platform'] ?? 'Unknown Platform';
@@ -51,7 +55,7 @@ try {
     // Record device session (non-blocking)
     try {
         $stmtSession = $db->prepare('INSERT INTO device_sessions (user_id, device_name, platform, app_version, ip_address, session_token, is_current) VALUES (?, ?, ?, ?, ?, ?, true)');
-        $stmtSession->execute([$user['id'], $deviceName, $platform, $appVersion, $ipAddress, $refreshToken]);
+        $stmtSession->execute([$user['id'], $deviceName, $platform, $appVersion, $ipAddress, $refreshTokenHash]);
     } catch (Exception $e) {
         error_log('[login.php] Device session insert failed: ' . $e->getMessage());
     }

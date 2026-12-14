@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * ForenShield Auth Security Helpers (Rate Limiting & Refresh Token Hashing)
+ */
+
+/**
+ * Computes deterministic SHA-256 hash for refresh/session tokens stored in DB.
+ */
+function hashRefreshToken(string $token): string
+{
+    return hash('sha256', $token);
+}
+
+/**
+ * Enforces fixed-window rate limiting per IP + email (default: 5 tries per 15 min).
+ * Stops execution with HTTP 429 JSON response when exceeded.
+ */
+function enforceRateLimit(string $action, string $email, int $maxAttempts = 5, int $windowSeconds = 900): void
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $normalizedEmail = strtolower(trim($email));
+    $bucketKey = hash('sha256', $action . '|' . $ip . '|' . $normalizedEmail);
+    $bucketFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'forenshield_rl_' . $bucketKey . '.json';
+
+    $fh = @fopen($bucketFile, 'c+');
+    if ($fh === false) {
+        error_log("[rate_limiter] Unable to open bucket file for $action");
+        return;
+    }
+
+    try {
+        if (!flock($fh, LOCK_EX)) {
+            return;
+        }
+
+        $now = time();
+        $raw = stream_get_contents($fh);
+        $data = $raw ? json_decode($raw, true) : null;
+        $attempts = [];
+        if (is_array($data) && isset($data['attempts']) && is_array($data['attempts'])) {
+            foreach ($data['attempts'] as $ts) {
+                $tsInt = (int)$ts;
+                if (($now - $tsInt) < $windowSeconds) {
+                    $attempts[] = $tsInt;
+                }
+            }
+        }
+
+        if (count($attempts) >= $maxAttempts) {
+            $oldest = min($attempts);
+            $retryAfter = max(1, $windowSeconds - ($now - $oldest));
+            flock($fh, LOCK_UN);
+            fclose($fh);
+            header('Retry-After: ' . $retryAfter);
+            http_response_code(429);
+            echo json_encode(['error' => 'Too many attempts. Please try again later.']);
+            exit;
+        }
+
+        $attempts[] = $now;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode(['attempts' => $attempts]));
+        fflush($fh);
+        flock($fh, LOCK_UN);
+    } finally {
+        if (is_resource($fh)) {
+            fclose($fh);
+        }
+    }
+}

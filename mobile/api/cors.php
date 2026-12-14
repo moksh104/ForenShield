@@ -1,4 +1,7 @@
 <?php
+
+require_once __DIR__ . '/env_loader.php';
+
 // ======================================================================
 // Universal getallheaders() Polyfill (for CLI, FastCGI, Windows PHP dev server)
 // ======================================================================
@@ -29,39 +32,34 @@ if (!function_exists('getallheaders')) {
 }
 
 // ======================================================================
-// CORS Policy for ForenShield API (Supports Web Dev & Chrome PNA)
+// Strict Allowlist CORS Policy for ForenShield API
 // ======================================================================
 
-$allowedOrigins = array_filter(
-    explode(',', getenv('ALLOWED_ORIGINS') ?: ''),
-    fn($o) => !empty(trim($o))
-);
+$allowedOrigins = array_values(array_filter(
+    array_map('trim', explode(',', getenv('ALLOWED_ORIGINS') ?: '')),
+    fn($o) => $o !== '' && $o !== '*'
+));
 
-$requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$requestOrigin = trim($_SERVER['HTTP_ORIGIN'] ?? '');
+$originAllowed = $requestOrigin !== '' && in_array($requestOrigin, $allowedOrigins, true);
 
-if (!empty($requestOrigin) && !headers_sent()) {
-    $origin = trim($requestOrigin);
-    $isLocalDev = preg_match('#^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[0-1])\.\d+\.\d+)(:\d+)?$#i', $origin);
-    
-    if (empty($allowedOrigins) || in_array($origin, $allowedOrigins, true) || in_array('*', $allowedOrigins, true) || $isLocalDev) {
-        header('Access-Control-Allow-Origin: ' . $origin);
+if (!headers_sent()) {
+    if ($originAllowed) {
+        header('Access-Control-Allow-Origin: ' . $requestOrigin);
         header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
     }
-} else if (!headers_sent()) {
-    header('Access-Control-Allow-Origin: *');
-}
-
-if (!headers_sent()) {
-    if (isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_PRIVATE_NETWORK'])) {
-        header('Access-Control-Allow-Private-Network: true');
-    }
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Cache-Control');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin');
     header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
     header('Content-Type: application/json; charset=UTF-8');
 }
 
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    if ($requestOrigin !== '' && !$originAllowed) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Origin not allowed.']);
+        exit();
+    }
     http_response_code(200);
     exit();
 }

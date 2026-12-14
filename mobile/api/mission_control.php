@@ -135,7 +135,7 @@ WITH
     FROM user_course_progress ucp
     JOIN courses c ON ucp.course_id = c.id
     WHERE ucp.user_id = :user_id AND ucp.completion_percentage < 100
-    ORDER BY ucp.last_accessed_at DESC NULLS LAST
+    ORDER BY ucp.completed_at DESC NULLS LAST
     LIMIT 1
   ),
   active_case AS (
@@ -143,7 +143,7 @@ WITH
     FROM user_case_progress ucp
     JOIN investigation_cases ic ON ucp.case_id = ic.id
     WHERE ucp.user_id = :user_id AND ucp.is_solved = FALSE
-    ORDER BY ucp.last_accessed_at DESC NULLS LAST
+    ORDER BY ucp.completed_at DESC NULLS LAST
     LIMIT 1
   )
 SELECT 
