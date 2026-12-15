@@ -75,15 +75,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         name: 'otp',
         path: RouteConstants.otp,
-        builder: (context, state) {
+        redirect: (context, state) {
           final extra = state.extra;
           if (extra is Map<String, dynamic>) {
-            return OtpScreen(
-              email: extra['email'] as String?,
-              isPasswordReset: extra['isPasswordReset'] == true,
-            );
+            final email = (extra['email'] ?? '').toString().trim();
+            if (email.isNotEmpty) return null;
           }
-          return OtpScreen(email: extra as String?);
+          return RouteConstants.login;
+        },
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return OtpScreen(email: (extra['email'] ?? '').toString().trim());
         },
       ),
       GoRoute(
@@ -94,11 +96,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         name: 'resetPassword',
         path: RouteConstants.resetPassword,
+        redirect: (context, state) {
+          final extra = state.extra;
+          if (extra is Map<String, dynamic>) {
+            final email = (extra['email'] ?? '').toString().trim();
+            final resetToken = (extra['resetToken'] ?? '').toString().trim();
+            if (email.isNotEmpty && resetToken.isNotEmpty) return null;
+          }
+          return RouteConstants.login;
+        },
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          final extra = state.extra as Map<String, dynamic>;
           return ResetPasswordScreen(
-            email: (extra['email'] ?? '').toString(),
-            resetToken: (extra['resetToken'] ?? '').toString(),
+            email: (extra['email'] ?? '').toString().trim(),
+            resetToken: (extra['resetToken'] ?? '').toString().trim(),
           );
         },
       ),

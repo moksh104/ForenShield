@@ -57,7 +57,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (success) {
           context.push(
             RouteConstants.otp,
-            extra: {'email': email, 'isPasswordReset': true},
+            extra: {'email': email},
           );
         } else {
           setState(() {

@@ -46,7 +46,7 @@ class TokenService {
 
   /// Persists the authenticated [UserModel] securely using FlutterSecureStorage.
   Future<void> saveUser(UserModel user) async {
-    AppLogger.d('[TokenService] Saving UserModel securely for: ${user.email}');
+    AppLogger.d('[TokenService] Saving UserModel securely...');
     final userJson = jsonEncode(user.toJson());
     await _secureStorage.write(key: _userKey, value: userJson);
   }

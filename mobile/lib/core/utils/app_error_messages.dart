@@ -58,13 +58,17 @@ class AppErrorMessages {
       return 'The connection is taking longer than expected. Please try again.';
     }
 
+    if (error is RateLimitException) {
+      return 'Too many attempts. Try again later.';
+    }
+
     if (error is UnauthorizedException) {
       // Login screen gets a credentials-specific message.
       if (context == AppErrorContext.login) {
         return 'The email or password doesn\'t match our records.';
       }
       if (context == AppErrorContext.otp) {
-        return 'That code doesn\'t look right. Please check it and try again.';
+        return 'Invalid or expired verification code.';
       }
       // All other authenticated flows get the session-expired message.
       return 'Your session has expired. Please sign in again.';
@@ -89,7 +93,7 @@ class AppErrorMessages {
 
     if (error is ValidationException) {
       if (context == AppErrorContext.otp) {
-        return 'That code doesn\'t look right. Please check it and try again.';
+        return 'Invalid or expired verification code.';
       }
       return error.userMessage.isNotEmpty
           ? error.userMessage

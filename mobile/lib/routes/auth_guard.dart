@@ -47,8 +47,7 @@ class AuthGuard {
 
     AppLogger.d(
       '[AuthGuard] Redirect evaluation -> Location: "$location" | '
-      'isLoggedIn: $isLoggedIn | hasSeenOnboarding: $hasSeenOnboarding | '
-      'user: ${authState.value?.email}',
+      'isLoggedIn: $isLoggedIn | hasSeenOnboarding: $hasSeenOnboarding',
     );
 
     // 4. Enforce Authentication Flow for Authenticated Users

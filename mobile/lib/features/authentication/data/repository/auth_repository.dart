@@ -22,8 +22,8 @@ abstract class AuthRepository {
   /// Requests a password reset OTP code.
   Future<Result<bool>> forgotPassword({required String email});
 
-  /// Verifies a 6-digit OTP code.
-  Future<Result<AuthResponseModel>> verifyOtp({
+  /// Verifies a 6-digit OTP code; returns a one-time password-reset token.
+  Future<Result<String>> verifyOtp({
     required String email,
     required String otpCode,
   });
@@ -80,13 +80,20 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<AuthResponseModel>> verifyOtp({
+  Future<Result<String>> verifyOtp({
     required String email,
     required String otpCode,
   }) async {
-    return _execute(
-      () => _remoteDataSource.verifyOtp(email: email, otpCode: otpCode),
-    );
+    return _execute(() async {
+      final token = await _remoteDataSource.verifyOtp(
+        email: email,
+        otpCode: otpCode,
+      );
+      if (token.trim().isEmpty) {
+        throw const ApiException('Invalid or expired verification code.');
+      }
+      return token.trim();
+    });
   }
 
   @override

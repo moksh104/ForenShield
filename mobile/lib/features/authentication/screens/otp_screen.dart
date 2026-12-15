@@ -16,19 +16,17 @@ import '../presentation/widgets/auth_button.dart';
 import '../presentation/widgets/auth_logo.dart';
 import '../presentation/widgets/auth_otp_field.dart';
 import '../providers/auth_providers.dart';
-import '../providers/auth_state_provider.dart';
 
-/// One-time password verification screen for ForenShield.
+/// One-time password verification screen for ForenShield password reset.
 ///
-/// Fully connected to `POST /verify_otp.php` backend endpoint.
+/// Connected to `POST /verify_otp.php` and routes strictly to reset-password
+/// with an in-memory one-time reset token.
 class OtpScreen extends ConsumerStatefulWidget {
   final String? email;
-  final bool isPasswordReset;
 
   const OtpScreen({
     super.key,
     this.email,
-    this.isPasswordReset = false,
   });
 
   @override
@@ -36,12 +34,16 @@ class OtpScreen extends ConsumerStatefulWidget {
 }
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
+  static const int _defaultResendSeconds = 60;
+
   bool _isLoading = false;
+  bool _isResending = false;
   String? _otpCode;
   String? _errorMessage;
+  int _otpFieldVersion = 0;
 
-  late Timer _resendTimer;
-  int _secondsRemaining = 47;
+  Timer? _resendTimer;
+  int _secondsRemaining = _defaultResendSeconds;
   bool _canResend = false;
 
   @override
@@ -52,20 +54,25 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   @override
   void dispose() {
-    _resendTimer.cancel();
+    _resendTimer?.cancel();
     super.dispose();
   }
 
-  void _startResendTimer() {
+  void _startResendTimer({int seconds = _defaultResendSeconds}) {
+    _resendTimer?.cancel();
     setState(() {
-      _secondsRemaining = 47;
+      _secondsRemaining = seconds > 0 ? seconds : _defaultResendSeconds;
       _canResend = false;
     });
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_secondsRemaining > 0) {
         setState(() => _secondsRemaining--);
       } else {
-        _resendTimer.cancel();
+        timer.cancel();
         setState(() => _canResend = true);
       }
     });
@@ -80,6 +87,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   String get _targetEmail => (widget.email ?? '').trim();
 
   Future<void> _verifyOtpCode(String code) async {
+    if (_isLoading) return;
+
     if (_targetEmail.isEmpty) {
       setState(() {
         _errorMessage = 'Email address is missing. Please restart verification.';
@@ -100,58 +109,40 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _otpCode = code;
     });
 
-    if (widget.isPasswordReset) {
-      final result = await ref
-          .read(authRepositoryProvider)
-          .verifyOtp(email: _targetEmail, otpCode: code);
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      result.when(
-        success: (authResponse) {
-          context.pushReplacement(
-            RouteConstants.resetPassword,
-            extra: {
-              'email': _targetEmail,
-              'resetToken': authResponse.resetToken ?? '',
-            },
-          );
-        },
-        failure: (exception) {
-          setState(() {
-            if (exception is UnauthorizedException) {
-              _errorMessage =
-                  'That code doesn\'t look right. Please check it and try again.';
-            } else {
-              _errorMessage = AppErrorMessages.from(
-                exception,
-                context: AppErrorContext.otp,
-              );
-            }
-          });
-        },
-      );
-      return;
-    }
-
     final result = await ref
-        .read(authStateProvider.notifier)
+        .read(authRepositoryProvider)
         .verifyOtp(email: _targetEmail, otpCode: code);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     result.when(
-      success: (_) {
-        context.go(RouteConstants.missionControl);
+      success: (resetToken) {
+        final trimmed = resetToken.trim();
+        if (trimmed.isEmpty) {
+          setState(() {
+            _otpCode = null;
+            _otpFieldVersion++;
+            _errorMessage = 'Invalid or expired verification code.';
+          });
+          return;
+        }
+        context.pushReplacement(
+          RouteConstants.resetPassword,
+          extra: {
+            'email': _targetEmail,
+            'resetToken': trimmed,
+          },
+        );
       },
       failure: (exception) {
         setState(() {
-          if (exception is UnauthorizedException) {
-            // OTP token expired or invalid session
-            _errorMessage =
-                'That code doesn\'t look right. Please check it and try again.';
+          _otpCode = null;
+          _otpFieldVersion++;
+          if (exception is RateLimitException) {
+            _errorMessage = 'Too many attempts. Try again later.';
+          } else if (exception is UnauthorizedException) {
+            _errorMessage = 'Invalid or expired verification code.';
           } else {
             _errorMessage = AppErrorMessages.from(
               exception,
@@ -164,18 +155,27 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _handleResend() async {
-    if (!_canResend || _targetEmail.isEmpty) return;
-    _startResendTimer();
+    if (!_canResend || _isResending || _targetEmail.isEmpty) return;
+
+    setState(() {
+      _isResending = true;
+      _errorMessage = null;
+    });
 
     final result = await ref
         .read(authRepositoryProvider)
         .forgotPassword(email: _targetEmail);
 
     if (!mounted) return;
+    setState(() => _isResending = false);
+
     result.when(
       success: (sent) {
         if (sent) {
-          context.showInfoSnackBar('A new verification code has been sent.');
+          _startResendTimer(seconds: _defaultResendSeconds);
+          context.showInfoSnackBar(
+            'If an account matches that email address, a new code has been sent.',
+          );
         } else {
           setState(() {
             _errorMessage = 'Could not resend verification code. Please try again.';
@@ -183,11 +183,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         }
       },
       failure: (exception) {
+        if (exception is RateLimitException) {
+          _startResendTimer(seconds: exception.retryAfter);
+        }
         setState(() {
-          _errorMessage = AppErrorMessages.from(
-            exception,
-            context: AppErrorContext.otp,
-          );
+          _errorMessage = exception is RateLimitException
+              ? 'Too many attempts. Try again later.'
+              : AppErrorMessages.from(
+                  exception,
+                  context: AppErrorContext.otp,
+                );
         });
       },
     );
@@ -357,6 +362,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
                     // 6-Digit OTP Field
                     AuthOtpField(
+                      key: ValueKey<int>(_otpFieldVersion),
                       length: 6,
                       onChanged: (code) => _otpCode = code,
                       onCompleted: (code) => _verifyOtpCode(code),

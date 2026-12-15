@@ -30,26 +30,32 @@ class AppLogger {
   // ── Short-hand aliases ──────────────────────────────────────────────────────
 
   static void t(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.t(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 
   static void d(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.d(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 
   static void i(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.i(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 
   static void w(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.w(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 
   static void e(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.e(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 
   static void f(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    if (!kDebugMode) return;
     _logger.f(redact(message.toString()), error: error, stackTrace: stackTrace);
   }
 

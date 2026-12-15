@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/effects/glass_effect.dart';
 import '../../../core/effects/particle_background.dart';
+import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/extensions/build_context_extension.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -52,6 +54,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     final v = value ?? '';
     if (v.isEmpty) return 'Enter a new password.';
     if (v.length < 8) return 'Password must be at least 8 characters.';
+    if (utf8.encode(v).length > 72) {
+      return 'Password must be at most 72 bytes.';
+    }
     return null;
   }
 
@@ -63,6 +68,16 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   }
 
   Future<void> _submitNewPassword() async {
+    final email = widget.email.trim();
+    final resetToken = widget.resetToken.trim();
+    if (email.isEmpty || resetToken.isEmpty) {
+      context.showErrorSnackBar(
+        'Reset session expired or invalid. Please request a new code.',
+      );
+      context.go(RouteConstants.forgotPassword);
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -71,8 +86,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     });
 
     final result = await ref.read(authRepositoryProvider).resetPassword(
-          email: widget.email.trim(),
-          resetToken: widget.resetToken.trim(),
+          email: email,
+          resetToken: resetToken,
           newPassword: _passwordController.text,
         );
 
@@ -93,11 +108,20 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         }
       },
       failure: (exception) {
-        setState(() {
-          _errorMessage = AppErrorMessages.from(
-            exception,
-            context: AppErrorContext.forgotPassword,
+        if (exception is UnauthorizedException) {
+          context.showErrorSnackBar(
+            'Reset session expired or invalid. Please request a new code.',
           );
+          context.go(RouteConstants.forgotPassword);
+          return;
+        }
+        setState(() {
+          _errorMessage = exception is RateLimitException
+              ? 'Too many attempts. Try again later.'
+              : AppErrorMessages.from(
+                  exception,
+                  context: AppErrorContext.forgotPassword,
+                );
         });
       },
     );

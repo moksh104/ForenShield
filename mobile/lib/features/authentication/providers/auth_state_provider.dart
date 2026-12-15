@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logger/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
@@ -33,9 +34,7 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
     if (await _tokenService.isLoggedIn()) {
       final storedUser = await _tokenService.getUser();
       if (storedUser != null) {
-        AppLogger.d(
-          '[AuthStateNotifier] Found saved user in storage: ${storedUser.email}',
-        );
+        AppLogger.d('[AuthStateNotifier] Found saved user in storage.');
         return storedUser;
       }
 
@@ -48,7 +47,7 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
         final user = (result as Success<UserModel>).data;
         await _tokenService.saveUser(user);
         AppLogger.d(
-          '[AuthStateNotifier] Current user profile fetched successfully: ${user.email}',
+          '[AuthStateNotifier] Current user profile fetched successfully.',
         );
         return user;
       } else {
@@ -85,7 +84,7 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
   ///
   /// Updates provider state and securely persists accessToken, refreshToken, and user object via FlutterSecureStorage.
   Future<Result<void>> login(String email, String password) async {
-    AppLogger.d('[AuthStateNotifier] Initiating login for email: $email');
+    AppLogger.d('[AuthStateNotifier] Initiating login...');
 
     final result = await _repo.login(email: email, password: password);
 
@@ -114,7 +113,7 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
       }
 
       AppLogger.d(
-        '[AuthStateNotifier] Tokens stored successfully. Updating Riverpod state to user: ${response.user.email}',
+        '[AuthStateNotifier] Tokens stored successfully. Updating Riverpod state.',
       );
       state = AsyncValue.data(response.user);
       return const Success(null);
@@ -131,9 +130,7 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
     String password,
     String displayName,
   ) async {
-    AppLogger.d(
-      '[AuthStateNotifier] Initiating registration for email: $email',
-    );
+    AppLogger.d('[AuthStateNotifier] Initiating registration...');
 
     final result = await _repo.register(
       email: email,
@@ -171,51 +168,21 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
     }
   }
 
-  /// Verifies a 6-digit OTP code via backend.
-  Future<Result<void>> verifyOtp({
-    required String email,
-    required String otpCode,
-  }) async {
-    AppLogger.d('[AuthStateNotifier] Verifying OTP for email: $email');
-
-    final result = await _repo.verifyOtp(email: email, otpCode: otpCode);
-
-    if (result.isSuccess) {
-      final response = (result as Success<AuthResponseModel>).data;
-      AppLogger.d(
-        '[AuthStateNotifier] OTP verification succeeded! Storing tokens...',
-      );
-      await _tokenService.saveToken(response.accessToken);
-      await _tokenService.saveRefreshToken(response.refreshToken);
-      await _tokenService.saveUser(response.user);
-
-      await _storage.saveAccessToken(response.accessToken);
-      await _storage.saveRefreshToken(response.refreshToken);
-
-      state = AsyncValue.data(response.user);
-      return const Success(null);
-    } else {
-      final ex = (result as Failure<AuthResponseModel>).exception;
-      AppLogger.e('[AuthStateNotifier] OTP verification failed: $ex');
-      return Failure(ex);
-    }
-  }
-
-  /// Logs the user out.
+  /// Logs the user out: clears local session first, then revokes server session in the background.
   Future<void> logout() async {
-    state = const AsyncValue.loading();
-
     final refreshToken =
         await _tokenService.getRefreshToken() ??
         await _storage.getRefreshToken();
-    if (refreshToken != null && refreshToken.isNotEmpty) {
-      await _repo.logout(refreshToken: refreshToken);
-    }
 
     await _tokenService.removeToken();
     await _storage.clearSession();
-
     state = const AsyncValue.data(null);
+
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      unawaited(
+        _repo.logout(refreshToken: refreshToken).then<void>((_) {}, onError: (_) {}),
+      );
+    }
   }
 
   /// Manually sets authenticated state given an [AuthResponseModel].

@@ -47,9 +47,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    AppLogger.d(
-      '[LoginScreen] User clicked login. Validated form for email: ${_emailController.text}',
-    );
+    AppLogger.d('[LoginScreen] User clicked login. Validated form.');
 
     setState(() {
       _isLoading = true;

@@ -22,8 +22,8 @@ abstract class AuthService {
   /// Requests a 6-digit password-reset OTP via `POST /forgot_password.php`.
   Future<bool> forgotPassword({required String email});
 
-  /// Verifies a 6-digit OTP via `POST /verify_otp.php`.
-  Future<AuthResponseModel> verifyOtp({
+  /// Verifies a 6-digit OTP via `POST /verify_otp.php` and returns the one-time reset token.
+  Future<String> verifyOtp({
     required String email,
     required String otpCode,
   });
@@ -134,7 +134,7 @@ class ApiAuthService implements AuthService {
   }
 
   @override
-  Future<AuthResponseModel> verifyOtp({
+  Future<String> verifyOtp({
     required String email,
     required String otpCode,
   }) async {
@@ -153,7 +153,12 @@ class ApiAuthService implements AuthService {
         throw Exception(data['error'].toString());
       }
 
-      return AuthResponseModel.fromJson(data);
+      final token = (data['resetToken'] ?? data['reset_token'])?.toString().trim();
+      if (data['success'] != true || token == null || token.isEmpty) {
+        throw Exception('Invalid or expired verification code.');
+      }
+
+      return token;
     } on DioException catch (e) {
       if (e.error != null) {
         throw e.error!;

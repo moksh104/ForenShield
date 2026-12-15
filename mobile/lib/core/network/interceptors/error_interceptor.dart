@@ -92,6 +92,20 @@ class ErrorInterceptor extends Interceptor {
           data is Map<String, dynamic> ? data : null,
           422,
         );
+      case 429:
+        var retryAfter = 60;
+        if (data is Map<String, dynamic> && data['retryAfter'] != null) {
+          retryAfter =
+              (data['retryAfter'] as num?)?.toInt() ??
+              int.tryParse(data['retryAfter'].toString()) ??
+              60;
+        } else {
+          final hdr = response.headers.value('retry-after');
+          if (hdr != null) {
+            retryAfter = int.tryParse(hdr) ?? 60;
+          }
+        }
+        return RateLimitException(message, retryAfter > 0 ? retryAfter : 60);
       case 500:
       case 502:
       case 503:

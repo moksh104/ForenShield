@@ -38,8 +38,8 @@ class AuthRemoteDataSource {
     return _authService.forgotPassword(email: email);
   }
 
-  /// Verifies a 6-digit OTP via `POST /verify_otp.php`.
-  Future<AuthResponseModel> verifyOtp({
+  /// Verifies a 6-digit OTP via `POST /verify_otp.php`; returns one-time reset token.
+  Future<String> verifyOtp({
     required String email,
     required String otpCode,
   }) async {

@@ -120,6 +120,19 @@ class ConflictException extends AppException {
       message.isNotEmpty ? message : 'A conflict occurred.';
 }
 
+/// Rate-limit exception (429) with server-provided retry delay in seconds.
+class RateLimitException extends AppException {
+  final int retryAfter;
+
+  const RateLimitException([
+    String message = 'Too many attempts. Try again later.',
+    this.retryAfter = 60,
+  ]) : super(message, 429);
+
+  @override
+  String get userMessage => 'Too many attempts. Try again later.';
+}
+
 /// Server Error exception (500+).
 class ServerException extends AppException {
   const ServerException([
