@@ -41,11 +41,11 @@ try {
 
     $newAccessToken = JWT::encode(
         [
-            'sub' => $record['user_id'],
+            'sub' => (int)$record['user_id'],
             'email' => $record['email'],
             'name' => $record['full_name'],
-            'iat' => time(),
-            'exp' => time() + 3600,
+            'iat' => microtime(true),
+            'exp' => time() + 900,
         ],
         JWT_SECRET,
         'HS256'

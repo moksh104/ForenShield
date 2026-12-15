@@ -32,11 +32,11 @@ try {
 
     $accessToken = JWT::encode(
         [
-            'sub' => $user['id'],
+            'sub' => (int)$user['id'],
             'email' => $user['email'],
             'name' => $user['full_name'],
-            'iat' => time(),
-            'exp' => time() + 3600,
+            'iat' => microtime(true),
+            'exp' => time() + 900,
         ],
         JWT_SECRET,
         'HS256'

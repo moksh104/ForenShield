@@ -2,41 +2,13 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/require_auth.php';
 require_once __DIR__ . '/report_generator.php';
-
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
 
 header('Content-Type: application/json');
 
 // 1. Authenticate via JWT (Step 11 & 12)
-$authorization = '';
-$headers = getallheaders();
-if (isset($headers['Authorization'])) {
-    $authorization = $headers['Authorization'];
-} elseif (isset($headers['authorization'])) {
-    $authorization = $headers['authorization'];
-}
-
-if (!$authorization || !preg_match('/Bearer\s+(\S+)/', $authorization, $matches)) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Unauthorized. Bearer token required.']);
-    exit;
-}
-
-try {
-    $decoded = JWT::decode($matches[1], new Key(JWT_SECRET, 'HS256'));
-    $userId = (int)($decoded->sub ?? 0);
-    if ($userId <= 0) {
-        http_response_code(401);
-        echo json_encode(['error' => 'Invalid JWT subject claim.']);
-        exit;
-    }
-} catch (Exception $e) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Token validation failed: ' . $e->getMessage()]);
-    exit;
-}
+$userId = requireAuth();
 
 $db = getDb();
 $method = $_SERVER['REQUEST_METHOD'];

@@ -13,14 +13,11 @@ function hashRefreshToken(string $token): string
 }
 
 /**
- * Enforces fixed-window rate limiting per IP + email (default: 5 tries per 15 min).
- * Stops execution with HTTP 429 JSON response when exceeded.
+ * Internal locked fixed-window rate limiter by opaque bucket key.
  */
-function enforceRateLimit(string $action, string $email, int $maxAttempts = 5, int $windowSeconds = 900): void
+function _enforceRateLimitBucket(string $action, string $bucketMaterial, int $maxAttempts, int $windowSeconds): void
 {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $normalizedEmail = strtolower(trim($email));
-    $bucketKey = hash('sha256', $action . '|' . $ip . '|' . $normalizedEmail);
+    $bucketKey = hash('sha256', $bucketMaterial);
     $bucketFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'forenshield_rl_' . $bucketKey . '.json';
 
     $fh = @fopen($bucketFile, 'c+');
@@ -54,7 +51,10 @@ function enforceRateLimit(string $action, string $email, int $maxAttempts = 5, i
             fclose($fh);
             header('Retry-After: ' . $retryAfter);
             http_response_code(429);
-            echo json_encode(['error' => 'Too many attempts. Please try again later.']);
+            echo json_encode([
+                'error' => 'Too many attempts. Please try again later.',
+                'retryAfter' => $retryAfter,
+            ]);
             exit;
         }
 
@@ -69,4 +69,24 @@ function enforceRateLimit(string $action, string $email, int $maxAttempts = 5, i
             fclose($fh);
         }
     }
+}
+
+/**
+ * Enforces fixed-window rate limiting per IP + email (default: 5 tries per 15 min).
+ * Stops execution with HTTP 429 JSON response (including retryAfter) when exceeded.
+ */
+function enforceRateLimit(string $action, string $email, int $maxAttempts = 5, int $windowSeconds = 900): void
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $normalizedEmail = strtolower(trim($email));
+    _enforceRateLimitBucket($action, $action . '|' . $ip . '|' . $normalizedEmail, $maxAttempts, $windowSeconds);
+}
+
+/**
+ * Enforces fixed-window rate limiting by email alone regardless of client IP.
+ */
+function enforceEmailRateLimit(string $action, string $email, int $maxAttempts = 5, int $windowSeconds = 900): void
+{
+    $normalizedEmail = strtolower(trim($email));
+    _enforceRateLimitBucket($action, $action . '|email_only|' . $normalizedEmail, $maxAttempts, $windowSeconds);
 }

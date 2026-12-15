@@ -2,33 +2,10 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
-
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
+require_once __DIR__ . '/require_auth.php';
 
 // ── JWT Authentication ────────────────────────────────────────────────────────
-
-$authorization = '';
-$headers = getallheaders();
-if (isset($headers['Authorization'])) {
-    $authorization = $headers['Authorization'];
-} elseif (isset($headers['authorization'])) {
-    $authorization = $headers['authorization'];
-}
-
-if (!$authorization || !preg_match('/Bearer\s+(\S+)/', $authorization, $matches)) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Missing or invalid Authorization header.']);
-    exit;
-}
-
-try {
-    JWT::decode($matches[1], new Key(JWT_SECRET, 'HS256'));
-} catch (Exception $e) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Invalid or expired token.']);
-    exit;
-}
+requireAuth();
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 

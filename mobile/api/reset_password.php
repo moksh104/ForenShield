@@ -2,8 +2,8 @@
 /**
  * ForenShield — Reset Password Endpoint
  *
- * Validates email + verified one-time resetToken from verify_otp.php,
- * updates users.password_hash using password_hash(), and revokes all refresh tokens.
+ * Validates email + verified one-time resetToken inside a FOR UPDATE transaction,
+ * updates users.password_hash + users.password_changed_at, and revokes all refresh tokens.
  */
 
 require_once __DIR__ . '/cors.php';
@@ -21,30 +21,35 @@ if ($email === '' || $resetToken === '' || $newPassword === '') {
     exit;
 }
 
-if (strlen($newPassword) < 8) {
+if (strlen($newPassword) < 8 || strlen($newPassword) > 72) {
     http_response_code(400);
-    echo json_encode(['error' => 'New password must be at least 8 characters.']);
+    echo json_encode(['error' => 'New password must be between 8 and 72 bytes.']);
     exit;
 }
 
 enforceRateLimit('reset_password', $email, 5, 900);
+enforceEmailRateLimit('reset_password_email', $email, 5, 900);
 
 try {
     $db = getDb();
+    $db->beginTransaction();
 
     $stmt = $db->prepare("
-        SELECT o.id AS otp_id, o.user_id, o.verified_token_hash, o.verified_expires_at
+        SELECT o.id AS otp_id, o.user_id, o.verified_token_hash
         FROM otp_codes o
         INNER JOIN users u ON u.id = o.user_id
         WHERE LOWER(u.email) = LOWER(:email)
           AND o.verified_token_hash IS NOT NULL
+          AND o.verified_expires_at > NOW()
         ORDER BY o.id DESC
         LIMIT 1
+        FOR UPDATE OF o
     ");
     $stmt->execute(['email' => $email]);
     $record = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$record || empty($record['verified_expires_at']) || strtotime((string)$record['verified_expires_at']) < time()) {
+    if (!$record) {
+        $db->rollBack();
         http_response_code(401);
         echo json_encode(['error' => 'Reset session expired or invalid. Please request a new code.']);
         exit;
@@ -52,18 +57,18 @@ try {
 
     $providedHash = hashRefreshToken($resetToken);
     if (!hash_equals((string)$record['verified_token_hash'], $providedHash)) {
+        $db->rollBack();
         http_response_code(401);
-        echo json_encode(['error' => 'Invalid reset token.']);
+        echo json_encode(['error' => 'Reset session expired or invalid. Please request a new code.']);
         exit;
     }
 
     $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
     $uid = (int)$record['user_id'];
+    $changedAt = microtime(true);
 
-    $db->beginTransaction();
-
-    $db->prepare('UPDATE users SET password_hash = :hash, updated_at = NOW() WHERE id = :uid')
-        ->execute(['hash' => $passwordHash, 'uid' => $uid]);
+    $db->prepare('UPDATE users SET password_hash = :hash, updated_at = NOW(), password_changed_at = TO_TIMESTAMP(:changed_at) WHERE id = :uid')
+        ->execute(['hash' => $passwordHash, 'changed_at' => $changedAt, 'uid' => $uid]);
 
     // Revoke ALL refresh tokens so old sessions cannot refresh after password reset
     $db->prepare('DELETE FROM refresh_tokens WHERE user_id = :uid')
@@ -79,7 +84,7 @@ try {
         'success' => true,
         'message' => 'Password updated successfully. Please sign in with your new password.',
     ]);
-} catch (Exception $e) {
+} catch (Throwable $e) {
     if (isset($db) && $db->inTransaction()) {
         $db->rollBack();
     }

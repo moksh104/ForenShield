@@ -1,5 +1,7 @@
 <?php
 
+date_default_timezone_set('UTC');
+
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/env_loader.php';
 
@@ -27,6 +29,7 @@ function requireEnvValue(string $key): string
 // ======================================
 
 define('JWT_SECRET', requireEnvValue('JWT_SECRET'));
+define('OTP_PEPPER', requireEnvValue('OTP_PEPPER'));
 define('CLOUDINARY_CLOUD_NAME', requireEnvValue('CLOUDINARY_CLOUD_NAME'));
 define('CLOUDINARY_API_KEY', requireEnvValue('CLOUDINARY_API_KEY'));
 define('CLOUDINARY_API_SECRET', requireEnvValue('CLOUDINARY_API_SECRET'));

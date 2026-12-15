@@ -10,37 +10,13 @@
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/require_auth.php';
 require_once __DIR__ . '/rank_service.php';
 
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
-
 // ── JWT Authentication ─────────────────────────────────────────────
-
-$authorization = '';
-$headers = getallheaders();
-if (isset($headers['Authorization'])) {
-    $authorization = $headers['Authorization'];
-} elseif (isset($headers['authorization'])) {
-    $authorization = $headers['authorization'];
-}
-
-if (!$authorization || !preg_match('/Bearer\s+(\S+)/', $authorization, $matches)) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Missing or invalid Authorization header.']);
-    exit;
-}
-
-try {
-    $decoded = JWT::decode($matches[1], new Key(JWT_SECRET, 'HS256'));
-    $authUserId = (int)($decoded->sub ?? 0);
-    $username = $decoded->name ?? '';
-    if (!$authUserId) throw new Exception('Invalid token payload.');
-} catch (Exception $e) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Invalid or expired token.']);
-    exit;
-}
+$decoded = null;
+$authUserId = requireAuth(null, $decoded);
+$username = $decoded->name ?? '';
 
 // Redirect internally to the new implementations based on period
 $period = $_GET['period'] ?? 'all';

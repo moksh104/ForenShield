@@ -1,24 +1,9 @@
 <?php
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/config.php';
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
+require_once __DIR__ . '/require_auth.php';
 
-$authorization = '';
-$headers = getallheaders();
-if (isset($headers['Authorization'])) {
-    $authorization = $headers['Authorization'];
-} elseif (isset($headers['authorization'])) {
-    $authorization = $headers['authorization'];
-}
-
-$userId = null;
-if ($authorization && preg_match('/Bearer\s+(\S+)/', $authorization, $matches)) {
-    try {
-        $decoded = JWT::decode($matches[1], new Key(JWT_SECRET, 'HS256'));
-        $userId = $decoded->sub ?? null;
-    } catch (Exception $e) {}
-}
+$userId = optionalAuth();
 
 $evidenceId = $_GET['id'] ?? null;
 if (!$evidenceId) {
