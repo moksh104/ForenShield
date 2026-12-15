@@ -69,6 +69,15 @@ function _enforceRateLimitBucket(string $action, string $bucketMaterial, int $ma
             fclose($fh);
         }
     }
+
+    // Probabilistic garbage collection for stale temp rate-limit buckets
+    if (random_int(1, 100) === 1) {
+        foreach (glob(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'forenshield_rl_*.json') ?: [] as $f) {
+            if (@filemtime($f) < time() - 3600) {
+                @unlink($f);
+            }
+        }
+    }
 }
 
 /**

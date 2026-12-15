@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 vendor/
+smoke_test.php
 smoke_test_output.txt
 .git
 .gitignore

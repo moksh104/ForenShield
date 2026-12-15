@@ -1,8 +1,10 @@
 <?php
 /**
- * ForenShield — SMTP Mailer Helper (PHPMailer)
+ * ForenShield — Email Delivery Helper (Brevo HTTPS API + PHPMailer SMTP Fallback)
  *
- * Uses environment variables loaded from mobile/api/.env (or process env).
+ * Uses Brevo HTTP API v3 over port 443 when BREVO_API_KEY & MAIL_FROM_EMAIL
+ * are configured (required on Render free tier where outbound SMTP is blocked).
+ * Falls back to PHPMailer SMTP only if Brevo is unconfigured and SMTP_* env vars exist.
  */
 
 use PHPMailer\PHPMailer\PHPMailer;
@@ -42,31 +44,75 @@ function createConfiguredMailer(): ?PHPMailer
 }
 
 /**
- * Send a 6-digit password-reset OTP email via PHPMailer SMTP.
- * Returns true if delivered, false if SMTP is unconfigured or sending failed.
+ * Send a 6-digit password-reset OTP email via Brevo HTTPS API (preferred)
+ * or PHPMailer SMTP fallback when running outside SMTP-blocked hosts.
  */
 function sendOtpEmail(string $toEmail, string $recipientName, string $otpCode): bool
 {
+    $name = trim($recipientName) !== '' ? trim($recipientName) : 'Analyst';
+    $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+    $safeOtp = htmlspecialchars($otpCode, ENT_QUOTES, 'UTF-8');
+
+    $htmlBody = "<p>Hello {$safeName},</p>"
+        . "<p>Your verification code:</p>"
+        . "<p style=\"font-size:24px;font-weight:bold;letter-spacing:4px;\">{$safeOtp}</p>"
+        . "<p>This code expires in <strong>10 minutes</strong> and allows up to 5 attempts. "
+        . "If you did not request this, ignore this email.</p>";
+    $textBody = "Your ForenShield verification code is: {$otpCode}\n"
+        . "It expires in 10 minutes (max 5 attempts).";
+
+    // 1. Primary: Brevo Transactional Email HTTP API (port 443, works on Render free tier)
+    $brevoApiKey = trim((string)(getenv('BREVO_API_KEY') ?: ''));
+    $fromEmail = trim((string)(getenv('MAIL_FROM_EMAIL') ?: getenv('SMTP_FROM_EMAIL') ?: ''));
+    $fromName = trim((string)(getenv('MAIL_FROM_NAME') ?: getenv('SMTP_FROM_NAME') ?: 'ForenShield Security'));
+
+    if ($brevoApiKey !== '' && $fromEmail !== '') {
+        $payload = [
+            'sender' => ['name' => $fromName, 'email' => $fromEmail],
+            'to' => [['email' => $toEmail, 'name' => $name]],
+            'subject' => 'ForenShield Password Reset Verification Code',
+            'htmlContent' => $htmlBody,
+            'textContent' => $textBody,
+        ];
+
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => [
+                'accept: application/json',
+                'content-type: application/json',
+                'api-key: ' . $brevoApiKey,
+            ],
+            CURLOPT_POSTFIELDS => json_encode($payload),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if ($code >= 200 && $code < 300) {
+            return true;
+        }
+        error_log("[mailer] Brevo HTTP $code" . ($curlErr !== '' ? " ($curlErr)" : ''));
+        return false;
+    }
+
+    // 2. Local fallback: PHPMailer SMTP (disabled when SMTP_* env vars are absent)
     $mail = createConfiguredMailer();
     if ($mail === null) {
-        error_log('[mailer] SMTP credentials not configured; skipped live OTP delivery.');
+        error_log('[mailer] BREVO_API_KEY / MAIL_FROM_EMAIL (and SMTP fallback) not configured; skipped live OTP delivery.');
         return false;
     }
 
     try {
-        $safeName = htmlspecialchars($recipientName !== '' ? $recipientName : 'Analyst', ENT_QUOTES, 'UTF-8');
-        $safeOtp = htmlspecialchars($otpCode, ENT_QUOTES, 'UTF-8');
-
-        $mail->addAddress($toEmail, $recipientName !== '' ? $recipientName : $toEmail);
+        $mail->addAddress($toEmail, $name);
         $mail->isHTML(true);
         $mail->Subject = 'ForenShield Password Reset Verification Code';
-        $mail->Body = "<p>Hello {$safeName},</p>"
-            . "<p>Use this 6-digit verification code to reset your ForenShield password:</p>"
-            . "<p style=\"font-size:24px;font-weight:bold;letter-spacing:4px;\">{$safeOtp}</p>"
-            . "<p>This code expires in <strong>10 minutes</strong> and allows up to 5 attempts. "
-            . "If you did not request this, you can safely ignore this email.</p>";
-        $mail->AltBody = "Your ForenShield verification code is: {$otpCode}\n"
-            . "It expires in 10 minutes (max 5 attempts).";
+        $mail->Body = $htmlBody;
+        $mail->AltBody = $textBody;
 
         return $mail->send();
     } catch (MailerException $e) {

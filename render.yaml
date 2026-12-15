@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: forenshield-api
+    runtime: docker
+    dockerfilePath: ./mobile/api/Dockerfile
+    dockerContext: ./mobile/api
+    plan: free
+    region: singapore
+    healthCheckPath: /health.php
+    envVars:
+      - key: PORT
+        value: "80"
+      - key: DB_SSL_MODE
+        value: require
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: OTP_PEPPER
+        sync: false
+      - key: VT_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

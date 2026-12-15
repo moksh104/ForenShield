@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         unzip \
         git \
     && docker-php-ext-install pdo_pgsql pgsql \
-    && a2enmod rewrite headers \
+    && a2enmod rewrite headers remoteip \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Composer
@@ -19,7 +19,11 @@ WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
-# Copy application files (excludes .env via .dockerignore)
+# Install hardened Apache configuration
+COPY docker/apache.conf /etc/apache2/conf-available/forenshield.conf
+RUN a2enconf forenshield
+
+# Copy application files (excludes .env and test artifacts via .dockerignore)
 COPY . .
 
 # Harden PHP runtime settings

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import '../../config/api_config.dart';
 import '../../constants/api_endpoints.dart';
+import '../../exceptions/app_exceptions.dart';
 import '../../logger/app_logger.dart';
 import '../../storage/storage_service.dart';
 import '../../../features/authentication/services/token_service.dart';
@@ -17,31 +18,38 @@ import '../../../features/authentication/services/token_service.dart';
 class AuthInterceptor extends Interceptor {
   final StorageService _storage;
   final TokenService _tokenService;
-  final void Function()? _onSessionExpired;
+  final void Function()? onSessionExpired;
+
+  final Dio _refreshDio;
+  final Dio _retryDio;
 
   AuthInterceptor(
     this._storage, {
     TokenService? tokenService,
-    this._onSessionExpired,
-  }) : _tokenService = tokenService ?? TokenService();
-
-  final Dio _refreshDio = Dio(
-    BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: ApiConfig.timeout,
-      receiveTimeout: ApiConfig.timeout,
-      sendTimeout: ApiConfig.timeout,
-    ),
-  );
-
-  final Dio _retryDio = Dio(
-    BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: ApiConfig.timeout,
-      receiveTimeout: ApiConfig.timeout,
-      sendTimeout: ApiConfig.timeout,
-    ),
-  );
+    this.onSessionExpired,
+    Dio? refreshDio,
+    Dio? retryDio,
+  }) : _tokenService = tokenService ?? TokenService(),
+       _refreshDio =
+           refreshDio ??
+           Dio(
+             BaseOptions(
+               baseUrl: ApiConfig.baseUrl,
+               connectTimeout: ApiConfig.timeout,
+               receiveTimeout: ApiConfig.timeout,
+               sendTimeout: ApiConfig.timeout,
+             ),
+           ),
+       _retryDio =
+           retryDio ??
+           Dio(
+             BaseOptions(
+               baseUrl: ApiConfig.baseUrl,
+               connectTimeout: ApiConfig.timeout,
+               receiveTimeout: ApiConfig.timeout,
+               sendTimeout: ApiConfig.timeout,
+             ),
+           );
 
   bool _isRefreshing = false;
   Completer<String?>? _refreshCompleter;
@@ -73,6 +81,17 @@ class AuthInterceptor extends Interceptor {
     if (err.response?.statusCode == 401 &&
         !_isAuthEndpoint(requestOptions.path) &&
         requestOptions.extra['retried'] != true) {
+      // Avoid duplicate refresh calls if a sibling request already rotated the access token
+      final sent = requestOptions.headers['Authorization']?.toString();
+      final current =
+          await _tokenService.getToken() ?? await _storage.getAccessToken();
+      if (current != null &&
+          current.isNotEmpty &&
+          sent != null &&
+          sent != 'Bearer $current') {
+        return _retryRequest(requestOptions, current, handler);
+      }
+
       final refreshToken =
           await _tokenService.getRefreshToken() ??
           await _storage.getRefreshToken();
@@ -151,7 +170,7 @@ class AuthInterceptor extends Interceptor {
     );
     await _tokenService.removeToken();
     await _storage.clearSession();
-    _onSessionExpired?.call();
+    onSessionExpired?.call();
   }
 
   Future<void> _retryRequest(
@@ -159,6 +178,16 @@ class AuthInterceptor extends Interceptor {
     String token,
     ErrorInterceptorHandler handler,
   ) async {
+    // Dio FormData streams cannot be finalized/dispatched a second time
+    if (requestOptions.data is FormData) {
+      return handler.reject(
+        DioException(
+          requestOptions: requestOptions,
+          error: const ApiException('Please try uploading again.', 401),
+        ),
+      );
+    }
+
     requestOptions.extra['retried'] = true;
     requestOptions.headers['Authorization'] = 'Bearer $token';
 
@@ -185,10 +214,15 @@ class AuthInterceptor extends Interceptor {
   }
 
   bool _isAuthEndpoint(String path) {
-    return path.contains(ApiEndpoints.login) ||
-        path.contains(ApiEndpoints.register) ||
-        path.contains(ApiEndpoints.refresh) ||
-        path.contains(ApiEndpoints.verifyOtp) ||
-        path.contains(ApiEndpoints.forgotPassword);
+    const open = {
+      ApiEndpoints.login,
+      ApiEndpoints.register,
+      ApiEndpoints.refresh,
+      ApiEndpoints.verifyOtp,
+      ApiEndpoints.forgotPassword,
+      ApiEndpoints.resetPassword,
+    };
+    final cleanPath = path.split('?').first;
+    return open.any(cleanPath.endsWith);
   }
 }
