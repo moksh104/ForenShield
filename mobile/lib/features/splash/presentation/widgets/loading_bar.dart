@@ -5,8 +5,13 @@ import '../../../../core/theme/app_spacing.dart';
 /// Progress line loader + live percentage counter + security notice matching spec.
 class LoadingBar extends StatefulWidget {
   final VoidCallback? onComplete;
+  final String statusText;
 
-  const LoadingBar({super.key, this.onComplete});
+  const LoadingBar({
+    super.key,
+    this.onComplete,
+    this.statusText = 'Initializing secure environment...',
+  });
 
   @override
   State<LoadingBar> createState() => _LoadingBarState();
@@ -65,7 +70,7 @@ class _LoadingBarState extends State<LoadingBar>
           children: [
             // Status text
             Text(
-              'Initializing secure environment...',
+              widget.statusText,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: textSecondary,
                 fontSize: 12,

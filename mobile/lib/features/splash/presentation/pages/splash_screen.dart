@@ -1,6 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/config/api_config.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../../../core/providers/app_preferences_provider.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,6 +13,26 @@ import '../../../authentication/providers/auth_state_provider.dart';
 import '../widgets/background_grid.dart';
 import '../widgets/loading_bar.dart';
 import '../widgets/splash_logo.dart';
+
+/// Overridable server warm-up ping for Render cold-start recovery.
+final serverWarmUpProvider = Provider<Future<void> Function()>((ref) {
+  return () async {
+    try {
+      final base = ApiConfig.baseUrl;
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: base,
+          connectTimeout: ApiConfig.warmUpTimeout,
+          receiveTimeout: ApiConfig.warmUpTimeout,
+          sendTimeout: ApiConfig.warmUpTimeout,
+        ),
+      );
+      await dio.get<void>(ApiEndpoints.health);
+    } catch (_) {
+      // Non-blocking: downstream auth/login calls handle connectivity cleanly.
+    }
+  };
+});
 
 /// Clean enterprise splash screen matching official design specification.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -21,12 +44,33 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _hasNavigated = false;
+  bool _isWarmingUp = true;
+  Future<void>? _warmUpFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _warmUpFuture = _runWarmUp();
+  }
+
+  Future<void> _runWarmUp() async {
+    try {
+      await ref.read(serverWarmUpProvider)();
+    } finally {
+      if (mounted) {
+        setState(() => _isWarmingUp = false);
+      }
+    }
+  }
 
   Future<void> _onLoadingComplete() async {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
 
     try {
+      await (_warmUpFuture ?? Future<void>.value());
+      if (!mounted) return;
+
       final authState = ref.read(authStateProvider);
       final user = authState.isLoading
           ? await ref.read(authStateProvider.future)
@@ -36,7 +80,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
       if (user != null) {
         AppLogger.d(
-          '[SplashScreen] Active session verified for ${user.email}. Routing to Mission Control.',
+          '[SplashScreen] Active session verified. Routing to Mission Control.',
         );
         context.go(RouteConstants.missionControl);
         return;
@@ -98,7 +142,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             // Bottom Section: Status text + Progress bar + % counter + Encryption Notice
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: LoadingBar(onComplete: _onLoadingComplete),
+              child: LoadingBar(
+                statusText: _isWarmingUp
+                    ? 'Connecting to secure server...'
+                    : 'Initializing secure environment...',
+                onComplete: _onLoadingComplete,
+              ),
             ),
           ],
         ),

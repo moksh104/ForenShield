@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/config/api_config.dart';
 import 'core/config/env_config.dart';
 import 'core/services/firebase_service.dart';
 import 'core/services/local_notification_service.dart';
@@ -50,6 +51,42 @@ class ForenShieldApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final configError = ApiConfig.configurationError;
+    if (configError != null) {
+      return MaterialApp(
+        title: 'ForenShield',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 52),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'API URL not configured',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      configError,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(

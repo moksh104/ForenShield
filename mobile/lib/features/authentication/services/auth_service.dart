@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../models/auth_response_model.dart';
 import '../../../models/user_model.dart';
@@ -48,33 +49,55 @@ class ApiAuthService implements AuthService {
 
   ApiAuthService(this._apiClient);
 
+  bool _isTimeoutError(Object error) {
+    if (error is TimeoutException) return true;
+    if (error is DioException) {
+      if (error.error is TimeoutException) return true;
+      return error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout;
+    }
+    return false;
+  }
+
   @override
   Future<AuthResponseModel> login({
     required String email,
     required String password,
   }) async {
-    try {
-      final response = await _apiClient.post<Map<String, dynamic>>(
-        ApiEndpoints.login,
-        data: {'email': email, 'password': password},
-      );
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await _apiClient.post<Map<String, dynamic>>(
+          ApiEndpoints.login,
+          data: {'email': email, 'password': password},
+        );
 
-      final data = response.data;
-      if (data == null) {
-        throw Exception('Invalid server response format.');
-      }
+        final data = response.data;
+        if (data == null) {
+          throw Exception('Invalid server response format.');
+        }
 
-      if (data.containsKey('error') && data['error'] != null) {
-        throw Exception(data['error'].toString());
-      }
+        if (data.containsKey('error') && data['error'] != null) {
+          throw Exception(data['error'].toString());
+        }
 
-      return AuthResponseModel.fromJson(data);
-    } on DioException catch (e) {
-      if (e.error != null) {
-        throw e.error!;
+        return AuthResponseModel.fromJson(data);
+      } on DioException catch (e) {
+        if (attempt == 0 && _isTimeoutError(e)) {
+          continue;
+        }
+        if (e.error != null) {
+          throw e.error!;
+        }
+        rethrow;
+      } catch (e) {
+        if (attempt == 0 && _isTimeoutError(e)) {
+          continue;
+        }
+        rethrow;
       }
-      rethrow;
     }
+    throw const TimeoutException();
   }
 
   @override

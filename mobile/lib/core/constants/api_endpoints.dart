@@ -6,6 +6,9 @@ class ApiEndpoints {
 
   // ── Authentication ─────────────────────────────────────────────────────────
 
+  /// Unauthenticated health check used to wake Render container on cold starts
+  static const String health = '/health.php';
+
   /// Login with email and password
   static const String login = '/login.php';
 
