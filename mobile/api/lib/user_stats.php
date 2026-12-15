@@ -76,7 +76,8 @@ function getNextLevelXp(int $level): int
             return (int)$tier['xp'];
         }
     }
-    $last = end(FORENSHIELD_PROGRESSION);
+    $tiers = FORENSHIELD_PROGRESSION;
+    $last = $tiers[array_key_last($tiers)];
     return (int)$last['xp'];
 }
 
@@ -99,7 +100,7 @@ function computeStreakFromDailyActivity(PDO $pdo, int $userId): int
         return 0;
     }
 
-    $today = new DateTimeImmutable('today');
+    $today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
     $yesterday = $today->modify('-1 day');
     $daySet = array_flip($days);
 
@@ -123,15 +124,19 @@ function computeStreakFromDailyActivity(PDO $pdo, int $userId): int
 /**
  * Single authoritative aggregate stats for a user from PostgreSQL.
  */
-function getUserStats(PDO $pdo, int $userId): array
+function getUserStats(PDO $pdo, int $userId, bool $bypassCache = false): array
 {
+    static $statsCache = [];
+    if (!$bypassCache && isset($statsCache[$userId])) {
+        return $statsCache[$userId];
+    }
+
     $userStmt = $pdo->prepare("
         SELECT
             COALESCE(NULLIF(TRIM(u.full_name), ''), SPLIT_PART(u.email, '@', 1), 'Analyst') AS name,
             u.avatar_url,
-            COALESCE(ls.total_xp, 0) AS total_xp
+            COALESCE((SELECT SUM(t.xp_earned) FROM xp_transactions t WHERE t.user_id = u.id), 0) AS total_xp
         FROM users u
-        LEFT JOIN leaderboard_stats ls ON ls.user_id = u.id
         WHERE u.id = :uid
         LIMIT 1
     ");
@@ -174,26 +179,16 @@ function getUserStats(PDO $pdo, int $userId): array
 
     // Investigation & simulation counts
     $caseStmt = $pdo->prepare("
-        SELECT
-            COUNT(*) FILTER (WHERE is_solved = true) AS cases_solved,
-            COALESCE(SUM(
-                CASE
-                    WHEN is_solved = true THEN COALESCE(ev.cnt, 0)
-                    ELSE LEAST(COALESCE(ev.cnt, 0), FLOOR(COALESCE(ucp.progress, 0) * COALESCE(ev.cnt, 0)))
-                END
-            ), 0) AS evidence_found
-        FROM user_case_progress ucp
-        LEFT JOIN (
-            SELECT case_id, COUNT(*) AS cnt
-            FROM evidence
-            GROUP BY case_id
-        ) ev ON ev.case_id = ucp.case_id
-        WHERE ucp.user_id = :uid
+        SELECT COUNT(*) FILTER (WHERE is_solved = true) AS cases_solved
+        FROM user_case_progress
+        WHERE user_id = :uid
     ");
     $caseStmt->execute(['uid' => $userId]);
-    $caseRow = $caseStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-    $casesSolved = (int)($caseRow['cases_solved'] ?? 0);
-    $evidenceFound = (int)($caseRow['evidence_found'] ?? 0);
+    $casesSolved = (int)($caseStmt->fetchColumn() ?: 0);
+
+    $evidenceStmt = $pdo->prepare("SELECT COUNT(*) FROM user_evidence_views WHERE user_id = :uid");
+    $evidenceStmt->execute(['uid' => $userId]);
+    $evidenceFound = (int)($evidenceStmt->fetchColumn() ?: 0);
 
     $scenarioTimeStmt = $pdo->prepare("
         SELECT COALESCE(SUM(
@@ -227,7 +222,7 @@ function getUserStats(PDO $pdo, int $userId): array
     $overallProgress = (int)round((($lessonRatio * 0.5) + ($caseRatio * 0.5)) * 100);
     $securityScore = min(100, (int)round(($overallProgress * 0.6) + (min(1.0, $badgesEarned / 10) * 20) + ($caseRatio * 20)));
 
-    return [
+    return $statsCache[$userId] = [
         'name' => $name,
         'avatarUrl' => $avatarUrl,
         'totalXp' => $totalXp,

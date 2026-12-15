@@ -33,6 +33,19 @@ if (!$eRow) {
     exit;
 }
 
+if ($userId !== null && $userId > 0) {
+    $db->prepare("
+        INSERT INTO user_evidence_views (user_id, evidence_id, viewed_at)
+        VALUES (:uid, :eid, NOW())
+        ON CONFLICT (user_id, evidence_id) DO NOTHING
+    ")->execute([
+        'uid' => $userId,
+        'eid' => $evidenceId,
+    ]);
+    @unlink(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'foren_prof_' . $userId . '.json');
+    @unlink(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'foren_mc_' . $userId . '.json');
+}
+
 $evidence = [
     'id' => $eRow['id'],
     'title' => $eRow['title'],

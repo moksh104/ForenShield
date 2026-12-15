@@ -100,10 +100,10 @@ function awardXp(PDO $pdo, int $userId, int $xpToAdd, string $reason, string $ev
             'c_rep' => $reportsInc,
         ]);
 
-        // ── Leaderboard stats ──────────────────────────────────────────────
+        // ── Leaderboard stats (derived from authoritative xp_transactions) ───
         $pdo->prepare("
             UPDATE leaderboard_stats
-            SET total_xp                 = total_xp                 + :xp,
+            SET total_xp                 = COALESCE((SELECT SUM(xp_earned) FROM xp_transactions WHERE user_id = :uid_sum), 0),
                 courses_completed        = courses_completed        + :c_crs,
                 investigations_completed = investigations_completed + :c_cas,
                 reports_completed        = reports_completed        + :c_rep,
@@ -111,27 +111,27 @@ function awardXp(PDO $pdo, int $userId, int $xpToAdd, string $reason, string $ev
                 last_updated             = NOW()
             WHERE user_id = :uid
         ")->execute([
-            'xp'     => $xpToAdd,
-            'c_crs'  => $coursesInc,
-            'c_cas'  => $casesInc,
-            'c_rep'  => $reportsInc,
-            'm_comp' => $missionsInc,
-            'uid'    => $userId,
+            'uid_sum' => $userId,
+            'c_crs'   => $coursesInc,
+            'c_cas'   => $casesInc,
+            'c_rep'   => $reportsInc,
+            'm_comp'  => $missionsInc,
+            'uid'     => $userId,
         ]);
 
-        // ── Legacy leaderboard table (compatibility) ───────────────────────
+        // ── Legacy leaderboard table (derived from authoritative xp_transactions) ──
         $pdo->prepare("
             UPDATE leaderboard
-            SET xp                = xp                + :xp,
+            SET xp                = COALESCE((SELECT SUM(xp_earned) FROM xp_transactions WHERE user_id = :uid_sum), 0),
                 completed_courses = completed_courses + :c_crs,
                 completed_cases   = completed_cases   + :c_cas,
                 last_activity     = NOW()
             WHERE user_id = :uid
         ")->execute([
-            'xp'    => $xpToAdd,
-            'c_crs' => $coursesInc,
-            'c_cas' => $casesInc,
-            'uid'   => $userId,
+            'uid_sum' => $userId,
+            'c_crs'   => $coursesInc,
+            'c_cas'   => $casesInc,
+            'uid'     => $userId,
         ]);
 
         // ── Streak ────────────────────────────────────────────────────────
@@ -171,12 +171,16 @@ function awardXp(PDO $pdo, int $userId, int $xpToAdd, string $reason, string $ev
             ")->execute(['xp' => $reward, 'uid' => $userId, 'dt' => $dateToday]);
 
             $pdo->prepare("
-                UPDATE leaderboard_stats SET total_xp = total_xp + :xp WHERE user_id = :uid
-            ")->execute(['xp' => $reward, 'uid' => $userId]);
+                UPDATE leaderboard_stats
+                SET total_xp = COALESCE((SELECT SUM(xp_earned) FROM xp_transactions WHERE user_id = :uid_sum), 0)
+                WHERE user_id = :uid
+            ")->execute(['uid_sum' => $userId, 'uid' => $userId]);
 
             $pdo->prepare("
-                UPDATE leaderboard SET xp = xp + :xp WHERE user_id = :uid
-            ")->execute(['xp' => $reward, 'uid' => $userId]);
+                UPDATE leaderboard
+                SET xp = COALESCE((SELECT SUM(xp_earned) FROM xp_transactions WHERE user_id = :uid_sum), 0)
+                WHERE user_id = :uid
+            ")->execute(['uid_sum' => $userId, 'uid' => $userId]);
         }
 
         $pdo->commit();

@@ -46,17 +46,19 @@ if (!$case) {
 // 2. Fetch Evidence
 $stmtEv = $db->prepare("
 SELECT 
-    id, 
-    title, 
-    evidence_type, 
-    content_text, 
-    metadata_map, 
-    evidence_timestamp
-FROM evidence
-WHERE case_id = :case_id
-ORDER BY created_at ASC
+    e.id, 
+    e.title, 
+    e.evidence_type, 
+    e.content_text, 
+    e.metadata_map, 
+    e.evidence_timestamp,
+    (uev.id IS NOT NULL) AS is_reviewed
+FROM evidence e
+LEFT JOIN user_evidence_views uev ON uev.evidence_id = e.id AND uev.user_id = :user_id
+WHERE e.case_id = :case_id
+ORDER BY e.created_at ASC
 ");
-$stmtEv->execute(['case_id' => $caseId]);
+$stmtEv->execute(['user_id' => $userId ?? 0, 'case_id' => $caseId]);
 $evidenceRaw = $stmtEv->fetchAll(PDO::FETCH_ASSOC);
 
 $evidenceList = [];
@@ -67,7 +69,7 @@ foreach ($evidenceRaw as $eRow) {
         'type' => $eRow['evidence_type'],
         'content_text' => $eRow['content_text'],
         'metadata_map' => $eRow['metadata_map'] ? json_decode($eRow['metadata_map'], true) : (object)[],
-        'is_reviewed' => true, // Simplification for now, we don't track per-evidence review in user progress currently
+        'is_reviewed' => (bool)$eRow['is_reviewed'],
         'timestamp' => $eRow['evidence_timestamp']
     ];
 }
@@ -117,13 +119,14 @@ $stmtVd->execute(['case_id' => $caseId]);
 $verdictRaw = $stmtVd->fetch(PDO::FETCH_ASSOC);
 
 $verdict = null;
+$isCaseSolved = (bool)($case['is_solved'] ?? false);
 if ($verdictRaw) {
     $verdict = [
         'id' => $verdictRaw['id'],
         'case_id' => $caseId,
         'summary_text' => $verdictRaw['summary_text'],
         'options' => $verdictRaw['options'] ? json_decode($verdictRaw['options'], true) : [],
-        'explanation_text' => $verdictRaw['explanation_text'],
+        'explanation_text' => $isCaseSolved ? ($verdictRaw['explanation_text'] ?? '') : '',
         'xp_reward' => (int)$verdictRaw['xp_reward']
     ];
 }
