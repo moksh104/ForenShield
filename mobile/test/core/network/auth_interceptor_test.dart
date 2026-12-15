@@ -275,4 +275,86 @@ void main() {
     expect(retryAdapter.requests, isEmpty);
     expect(handler.rejectedError, isNotNull);
   });
+
+  test('refresh throwing connectionTimeout keeps tokens and does not fire onSessionExpired', () async {
+    final storage = _InMemoryStorageService(access: 'expired_tok', refresh: 'valid_ref');
+    final tokenService = _InMemoryTokenService(access: 'expired_tok', refresh: 'valid_ref');
+    var expiredCalls = 0;
+
+    final refreshDio = Dio();
+    refreshDio.httpClientAdapter = _FakeHttpAdapter((opts) {
+      throw DioException(
+        requestOptions: opts,
+        type: DioExceptionType.connectionTimeout,
+        message: 'Connection timed out',
+      );
+    });
+
+    final interceptor = AuthInterceptor(
+      storage,
+      tokenService: tokenService,
+      refreshDio: refreshDio,
+      onSessionExpired: () => expiredCalls++,
+    );
+
+    final reqOpts = RequestOptions(
+      path: ApiEndpoints.profile,
+      method: 'GET',
+      headers: {'Authorization': 'Bearer expired_tok'},
+    );
+    final dioErr = DioException(
+      requestOptions: reqOpts,
+      response: Response(requestOptions: reqOpts, statusCode: 401),
+      type: DioExceptionType.badResponse,
+    );
+
+    final handler = _CapturingErrorHandler();
+    interceptor.onError(dioErr, handler);
+    await handler.done;
+
+    expect(expiredCalls, 0);
+    expect(tokenService.removed, isFalse);
+    expect(storage.cleared, isFalse);
+    expect(tokenService.refresh, 'valid_ref');
+    expect(storage.refresh, 'valid_ref');
+    expect(handler.nextError, same(dioErr));
+  });
+
+  test('refresh returning HTTP 401 clears tokens and fires onSessionExpired', () async {
+    final storage = _InMemoryStorageService(access: 'expired_tok', refresh: 'revoked_ref');
+    final tokenService = _InMemoryTokenService(access: 'expired_tok', refresh: 'revoked_ref');
+    var expiredCalls = 0;
+
+    final refreshDio = Dio();
+    refreshDio.httpClientAdapter = _FakeHttpAdapter(
+      (_) => _jsonResponse({'error': 'Invalid refresh token.'}, 401),
+    );
+
+    final interceptor = AuthInterceptor(
+      storage,
+      tokenService: tokenService,
+      refreshDio: refreshDio,
+      onSessionExpired: () => expiredCalls++,
+    );
+
+    final reqOpts = RequestOptions(
+      path: ApiEndpoints.profile,
+      method: 'GET',
+      headers: {'Authorization': 'Bearer expired_tok'},
+    );
+    final dioErr = DioException(
+      requestOptions: reqOpts,
+      response: Response(requestOptions: reqOpts, statusCode: 401),
+      type: DioExceptionType.badResponse,
+    );
+
+    final handler = _CapturingErrorHandler();
+    interceptor.onError(dioErr, handler);
+    await handler.done;
+
+    expect(expiredCalls, 1);
+    expect(tokenService.removed, isTrue);
+    expect(storage.cleared, isTrue);
+    expect(handler.nextError, same(dioErr));
+  });
 }

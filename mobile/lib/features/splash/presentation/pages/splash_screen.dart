@@ -56,6 +56,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _runWarmUp() async {
     try {
       await ref.read(serverWarmUpProvider)();
+    } catch (_) {
+      // Never block splash navigation if warm-up fails or phone is offline.
     } finally {
       if (mounted) {
         setState(() => _isWarmingUp = false);

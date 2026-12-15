@@ -146,14 +146,32 @@ class AuthInterceptor extends Interceptor {
           }
         }
 
-        // Refresh token failed or returned unexpected payload
+        final status = response.statusCode ?? 0;
+        if (status == 401 || status == 403 || status == 200) {
+          // 401/403 or 200 payload missing accessToken => session is no longer valid.
+          _refreshCompleter?.complete(null);
+          await _handleSessionExpired();
+          return handler.next(err);
+        }
+
+        // Transient non-auth status (e.g. 5xx): keep existing tokens and pass error through.
         _refreshCompleter?.complete(null);
-        await _handleSessionExpired();
+        return handler.next(err);
+      } on DioException catch (refreshErr, stackTrace) {
+        final status = refreshErr.response?.statusCode;
+        AppLogger.e(
+          'Automatic token refresh failed (status: $status, type: ${refreshErr.type})',
+          refreshErr,
+          stackTrace,
+        );
+        _refreshCompleter?.complete(null);
+        if (status == 401 || status == 403) {
+          await _handleSessionExpired();
+        }
         return handler.next(err);
       } catch (e, stackTrace) {
         AppLogger.e('Automatic token refresh failed', e, stackTrace);
         _refreshCompleter?.complete(null);
-        await _handleSessionExpired();
         return handler.next(err);
       } finally {
         _isRefreshing = false;

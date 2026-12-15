@@ -46,4 +46,31 @@ void main() {
     // After all timers, the router has navigated away from splash.
     expect(find.byType(SplashScreen), findsNothing);
   });
+
+  testWidgets('SplashScreen continues navigation even if server warm-up fails offline', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final originalOnError = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) {
+      if (details.exceptionAsString().contains('overflowed')) return;
+      originalOnError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = originalOnError);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          serverWarmUpProvider.overrideWithValue(() async {
+            throw Exception('Offline / connection failed');
+          }),
+        ],
+        child: const ForenShieldApp(),
+      ),
+    );
+
+    expect(find.byType(SplashScreen), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.byType(SplashScreen), findsNothing);
+  });
 }

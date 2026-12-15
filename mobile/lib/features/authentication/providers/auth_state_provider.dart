@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/logger/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/notification_service.dart';
@@ -51,11 +52,18 @@ class AuthStateNotifier extends AsyncNotifier<UserModel?> {
         );
         return user;
       } else {
-        AppLogger.w(
-          '[AuthStateNotifier] Fetching current user failed. Clearing session.',
-        );
-        await _tokenService.removeToken();
-        await _storage.clearSession();
+        final ex = (result as Failure<UserModel>).exception;
+        if (ex is UnauthorizedException || ex is ForbiddenException) {
+          AppLogger.w(
+            '[AuthStateNotifier] Session rejected by server. Clearing session.',
+          );
+          await _tokenService.removeToken();
+          await _storage.clearSession();
+        } else {
+          AppLogger.w(
+            '[AuthStateNotifier] Fetching current user failed due to transient error; preserving stored tokens.',
+          );
+        }
         return null;
       }
     }
