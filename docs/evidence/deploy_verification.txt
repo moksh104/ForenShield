@@ -1,0 +1,18 @@
+ForenShield Phase 4 — Live Render Deployment Verification
+========================================================
+Status: PENDING / NOT EXECUTED (no live Render URL configured)
+
+Reason:
+- `mobile/.env` currently points to local LAN URL (`http://10.21.141.49:8000`), not a live `https://<app>.onrender.com` deployment.
+- `mobile/api/.env` does not contain `BREVO_API_KEY` or `MAIL_FROM_EMAIL`, so live Brevo OTP email delivery could not be executed.
+
+Checks pending once the live Render URL is deployed:
+1. Run `php mobile/api/smoke_test.php --base-url=https://<your-app>.onrender.com`
+2. Trigger real password-reset OTP email via Brevo and verify inbox/spam delivery + reset end-to-end (old access/refresh tokens rejected afterwards)
+3. Fire 6 parallel wrong OTP attempts against `/verify_otp.php` and confirm atomic cap at 5
+4. Measure real-vs-fake email timing parity on `/forgot_password.php` under Apache multi-worker (note: local single-worker `php -S` showed 8.7ms vs 4103.4ms due to queued background DB work)
+5. Confirm HTTP 403 or 404 on:
+   - `https://<your-app>.onrender.com/composer.lock`
+   - `https://<your-app>.onrender.com/vendor/autoload.php`
+   - `https://<your-app>.onrender.com/migrations.sql`
+6. Measure cold-start response time on `/health.php` and first DB-backed query
