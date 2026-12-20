@@ -1,0 +1,265 @@
+table_name,column_name,data_type,character_maximum_length,is_nullable,column_default
+achievements,id,integer,,NO,nextval('achievements_id_seq'::regclass)
+achievements,code,"character varying",50,NO,
+achievements,title,"character varying",255,NO,
+achievements,description,text,,YES,
+achievements,icon,"character varying",255,YES,
+achievements,category,"character varying",50,NO,
+achievements,xp_reward,integer,,YES,0
+achievements,rarity,"character varying",50,YES,"'common'::character varying"
+achievements,target_metric,"character varying",50,NO,
+achievements,threshold,integer,,NO,
+achievements,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+case_timeline,id,"character varying",50,NO,
+case_timeline,case_id,"character varying",50,YES,
+case_timeline,title,"character varying",255,YES,
+case_timeline,description,text,,YES,
+case_timeline,timeline_timestamp,"character varying",100,YES,
+case_timeline,category,"character varying",100,YES,
+case_timeline,severity,"character varying",50,YES,
+case_timeline,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+cases,id,"character varying",50,NO,
+cases,case_code,"character varying",50,YES,
+cases,title,"character varying",255,NO,
+cases,description,text,,YES,
+cases,priority,"character varying",50,YES,
+cases,difficulty,"character varying",50,YES,
+cases,status,"character varying",50,YES,
+cases,assigned_date,date,,YES,
+cases,notes,text,,YES,
+cases,objectives,jsonb,,YES,
+cases,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+course_modules,id,"character varying",50,NO,
+course_modules,course_id,"character varying",50,YES,
+course_modules,title,"character varying",255,NO,
+course_modules,description,text,,YES,
+course_modules,module_order,integer,,YES,0
+course_modules,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+courses,id,"character varying",50,NO,
+courses,title,"character varying",255,NO,
+courses,description,text,,YES,
+courses,category,"character varying",100,YES,
+courses,difficulty,"character varying",50,YES,
+courses,duration_minutes,integer,,YES,0
+courses,instructor_name,"character varying",255,YES,
+courses,thumbnail_url,text,,YES,
+courses,prerequisites,jsonb,,YES,
+courses,learning_outcomes,jsonb,,YES,
+courses,total_xp,integer,,YES,0
+courses,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+daily_activity,id,integer,,NO,nextval('daily_activity_id_seq'::regclass)
+daily_activity,user_id,integer,,NO,
+daily_activity,date,date,,NO,
+daily_activity,xp_earned,integer,,YES,0
+daily_activity,courses_completed,integer,,YES,0
+daily_activity,cases_completed,integer,,YES,0
+daily_activity,reports_completed,integer,,YES,0
+daily_activity,streak_increment,integer,,YES,0
+device_sessions,id,integer,,NO,nextval('device_sessions_id_seq'::regclass)
+device_sessions,user_id,integer,,NO,
+device_sessions,device_name,"character varying",255,YES,
+device_sessions,platform,"character varying",50,YES,
+device_sessions,app_version,"character varying",50,YES,
+device_sessions,ip_address,"character varying",45,YES,
+device_sessions,login_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+device_sessions,last_active,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+device_sessions,is_current,boolean,,YES,false
+device_sessions,fcm_token,text,,YES,
+device_sessions,session_token,text,,YES,
+device_sessions,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+device_sessions,updated_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+evidence,id,"character varying",50,NO,
+evidence,case_id,"character varying",50,YES,
+evidence,title,"character varying",255,YES,
+evidence,evidence_type,"character varying",50,YES,
+evidence,content_text,text,,YES,
+evidence,metadata_map,jsonb,,YES,
+evidence,evidence_timestamp,"character varying",100,YES,
+evidence,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+leaderboard,id,integer,,NO,nextval('leaderboard_id_seq'::regclass)
+leaderboard,user_id,integer,,NO,
+leaderboard,username,"character varying",100,YES,
+leaderboard,xp,integer,,YES,0
+leaderboard,rank,integer,,YES,0
+leaderboard,completed_courses,integer,,YES,0
+leaderboard,completed_cases,integer,,YES,0
+leaderboard,streak,integer,,YES,0
+leaderboard,last_activity,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+leaderboard,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+leaderboard_stats,user_id,integer,,NO,
+leaderboard_stats,total_xp,integer,,YES,0
+leaderboard_stats,current_streak,integer,,YES,0
+leaderboard_stats,investigations_completed,integer,,YES,0
+leaderboard_stats,courses_completed,integer,,YES,0
+leaderboard_stats,reports_completed,integer,,YES,0
+leaderboard_stats,threats_resolved,integer,,YES,0
+leaderboard_stats,missions_completed,integer,,YES,0
+leaderboard_stats,last_updated,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+lessons,id,"character varying",50,NO,
+lessons,module_id,"character varying",50,YES,
+lessons,title,"character varying",255,NO,
+lessons,duration_minutes,integer,,YES,0
+lessons,content_type,"character varying",50,YES,
+lessons,content_text,text,,YES,
+lessons,image_url,text,,YES,
+lessons,code_snippet,text,,YES,
+lessons,code_language,"character varying",50,YES,
+lessons,checklist,jsonb,,YES,
+lessons,lesson_order,integer,,YES,0
+lessons,quiz_id,"character varying",50,YES,
+lessons,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+login_history,id,integer,,NO,nextval('login_history_id_seq'::regclass)
+login_history,user_id,integer,,NO,
+login_history,device_name,"character varying",255,YES,
+login_history,platform,"character varying",50,YES,
+login_history,ip_address,"character varying",45,YES,
+login_history,login_time,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+login_history,logout_time,"timestamp without time zone",,YES,
+login_history,status,"character varying",50,YES,"'success'::character varying"
+login_history,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+notifications,id,integer,,NO,nextval('notifications_id_seq'::regclass)
+notifications,user_id,integer,,NO,
+notifications,title,"character varying",255,NO,
+notifications,message,text,,NO,
+notifications,type,"character varying",50,NO,
+notifications,is_read,boolean,,YES,false
+notifications,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+otp_codes,id,integer,,NO,nextval('otp_codes_id_seq'::regclass)
+otp_codes,user_id,integer,,NO,
+otp_codes,otp_code,"character varying",255,NO,
+otp_codes,expires_at,"timestamp with time zone",,NO,
+otp_codes,created_at,"timestamp with time zone",,YES,now()
+otp_codes,attempts,integer,,NO,0
+otp_codes,verified_token_hash,"character varying",64,YES,
+otp_codes,verified_expires_at,"timestamp with time zone",,YES,
+playing_with_neon,id,integer,,NO,nextval('playing_with_neon_id_seq'::regclass)
+playing_with_neon,name,text,,NO,
+playing_with_neon,value,real,,YES,
+quiz_questions,id,"character varying",50,NO,
+quiz_questions,quiz_id,"character varying",50,YES,
+quiz_questions,question_text,text,,NO,
+quiz_questions,options,jsonb,,NO,
+quiz_questions,correct_option_index,integer,,NO,
+quiz_questions,explanation,text,,YES,
+quiz_questions,question_order,integer,,YES,0
+quizzes,id,"character varying",50,NO,
+quizzes,lesson_id,"character varying",50,YES,
+quizzes,title,"character varying",255,NO,
+quizzes,passing_score_percent,integer,,YES,70
+quizzes,xp_reward,integer,,YES,50
+quizzes,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+refresh_tokens,id,integer,,NO,nextval('refresh_tokens_id_seq'::regclass)
+refresh_tokens,user_id,integer,,NO,
+refresh_tokens,refresh_token,text,,NO,
+refresh_tokens,created_at,"timestamp with time zone",,YES,CURRENT_TIMESTAMP
+reports,id,"character varying",64,NO,
+reports,user_id,integer,,NO,
+reports,case_id,"character varying",64,NO,
+reports,scenario_id,"character varying",64,YES,
+reports,attempt_id,"character varying",64,YES,
+reports,case_number,"character varying",64,NO,
+reports,title,"character varying",255,NO,
+reports,category,"character varying",100,NO,"'Incident Response'::character varying"
+reports,severity,"character varying",32,NO,"'Medium'::character varying"
+reports,status,"character varying",32,NO,"'FINALIZED'::character varying"
+reports,analyst,"character varying",120,NO,
+reports,summary,text,,NO,
+reports,score,integer,,NO,100
+reports,xp_earned,integer,,NO,0
+reports,findings,jsonb,,NO,'[]'::jsonb
+reports,remediation_actions,jsonb,,NO,'[]'::jsonb
+reports,artifacts,jsonb,,NO,'[]'::jsonb
+reports,timeline_snapshot,jsonb,,NO,'[]'::jsonb
+reports,evidence_snapshot,jsonb,,NO,'[]'::jsonb
+reports,analyst_actions,jsonb,,NO,'[]'::jsonb
+reports,verdict_snapshot,jsonb,,NO,'{}'::jsonb
+reports,created_at,"timestamp with time zone",,NO,now()
+reports,updated_at,"timestamp with time zone",,NO,now()
+scenario_attempts,id,"character varying",64,NO,
+scenario_attempts,user_id,integer,,NO,
+scenario_attempts,scenario_id,"character varying",64,NO,
+scenario_attempts,current_node_id,"character varying",64,NO,
+scenario_attempts,status,"character varying",32,NO,"'in_progress'::character varying"
+scenario_attempts,score,integer,,NO,100
+scenario_attempts,xp_earned,integer,,NO,0
+scenario_attempts,selected_actions,jsonb,,NO,'[]'::jsonb
+scenario_attempts,discovered_evidence_ids,jsonb,,NO,'[]'::jsonb
+scenario_attempts,state_flags,jsonb,,NO,'{}'::jsonb
+scenario_attempts,started_at,"timestamp with time zone",,YES,CURRENT_TIMESTAMP
+scenario_attempts,last_activity_at,"timestamp with time zone",,YES,CURRENT_TIMESTAMP
+scenario_attempts,completed_at,"timestamp with time zone",,YES,
+scenarios,id,"character varying",50,NO,
+scenarios,title,"character varying",255,NO,
+scenarios,description,text,,YES,
+scenarios,category,"character varying",100,YES,
+scenarios,difficulty,"character varying",50,YES,
+scenarios,duration_minutes,integer,,YES,
+scenarios,objectives,jsonb,,YES,
+scenarios,initial_state,jsonb,,YES,
+scenarios,xp_reward,integer,,YES,0
+scenarios,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+scenarios,entry_node_id,"character varying",64,YES,"'node_start'::character varying"
+scenarios,passing_score,integer,,YES,70
+scenarios,investigation_case_id,"character varying",64,YES,
+scenarios,nodes,jsonb,,YES,'{}'::jsonb
+user_achievements,id,integer,,NO,nextval('user_achievements_id_seq'::regclass)
+user_achievements,user_id,integer,,NO,
+user_achievements,achievement_id,integer,,NO,
+user_achievements,unlocked_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+user_case_progress,user_id,integer,,NO,
+user_case_progress,case_id,"character varying",50,NO,
+user_case_progress,progress,numeric,,YES,0.0
+user_case_progress,status,"character varying",50,YES,
+user_case_progress,is_solved,boolean,,YES,false
+user_case_progress,completed_at,"timestamp without time zone",,YES,
+user_course_progress,user_id,integer,,NO,
+user_course_progress,course_id,"character varying",50,NO,
+user_course_progress,is_enrolled,boolean,,YES,true
+user_course_progress,completion_percentage,numeric,,YES,0.0
+user_course_progress,completed_at,"timestamp without time zone",,YES,
+user_evidence_views,id,integer,,NO,nextval('user_evidence_views_id_seq'::regclass)
+user_evidence_views,user_id,integer,,NO,
+user_evidence_views,evidence_id,"character varying",100,NO,
+user_evidence_views,viewed_at,"timestamp with time zone",,NO,now()
+user_lesson_progress,user_id,integer,,NO,
+user_lesson_progress,lesson_id,"character varying",50,NO,
+user_lesson_progress,is_completed,boolean,,YES,true
+user_lesson_progress,completed_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+user_quiz_attempts,id,integer,,NO,nextval('user_quiz_attempts_id_seq'::regclass)
+user_quiz_attempts,user_id,integer,,YES,
+user_quiz_attempts,quiz_id,"character varying",50,YES,
+user_quiz_attempts,score_percent,integer,,NO,
+user_quiz_attempts,is_passed,boolean,,NO,
+user_quiz_attempts,answers_submitted,jsonb,,YES,
+user_quiz_attempts,xp_awarded,integer,,YES,0
+user_quiz_attempts,attempted_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP
+user_scenario_progress,user_id,integer,,NO,
+user_scenario_progress,scenario_id,"character varying",50,NO,
+user_scenario_progress,is_completed,boolean,,YES,false
+user_scenario_progress,completed_at,"timestamp without time zone",,YES,
+users,id,integer,,NO,nextval('users_id_seq'::regclass)
+users,full_name,"character varying",100,NO,
+users,email,"character varying",100,NO,
+users,phone,"character varying",20,YES,
+users,password_hash,text,,NO,
+users,created_at,"timestamp with time zone",,YES,CURRENT_TIMESTAMP
+users,updated_at,"timestamp with time zone",,YES,CURRENT_TIMESTAMP
+users,avatar_url,text,,YES,
+users,fcm_token,text,,YES,
+users,password_changed_at,"timestamp with time zone",,YES,
+verdicts,id,"character varying",50,NO,
+verdicts,case_id,"character varying",50,YES,
+verdicts,summary_text,text,,YES,
+verdicts,options,jsonb,,YES,
+verdicts,correct_option_index,integer,,YES,
+verdicts,explanation_text,text,,YES,
+verdicts,xp_reward,integer,,YES,0
+xp_transactions,id,integer,,NO,nextval('xp_transactions_id_seq'::regclass)
+xp_transactions,user_id,integer,,NO,
+xp_transactions,action,"character varying",255,NO,
+xp_transactions,xp_earned,integer,,NO,
+xp_transactions,reason,text,,YES,
+xp_transactions,reference_id,"character varying",100,YES,
+xp_transactions,event_type,"character varying",100,YES,
+xp_transactions,source_module,"character varying",100,YES,
+xp_transactions,created_at,"timestamp without time zone",,YES,CURRENT_TIMESTAMP

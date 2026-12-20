@@ -1,0 +1,21 @@
+ForenShield API Smoke Test — 2026-12-15T07:29:57+00:00
+Target Base URL: http://127.0.0.1:18081
+------------------------------------------------------------
+[PASS] POST /login.php => HTTP 200 (JWT issued)
+[PASS] GET /current_user.php => HTTP 200 (602 bytes)
+[PASS] GET /profile.php?refresh=1 => HTTP 200 (958 bytes)
+[PASS] GET /mission_control.php?refresh=1 => HTTP 200 (1241 bytes)
+[PASS] GET /recent_activity.php => HTTP 200 (32 bytes)
+[PASS] GET /academy_courses.php => HTTP 200 (3178 bytes)
+[PASS] GET /investigation_cases.php?refresh=1 => HTTP 200 (3417 bytes)
+[PASS] GET /investigation_cases.php?summary=1 => HTTP 200 (345 bytes)
+[PASS] GET /investigation_case_detail.php?id=case_101 => HTTP 200 (4870 bytes)
+[PASS] GET /simulation_scenarios.php => HTTP 200 (7794 bytes)
+[PASS] GET /achievements/list.php => HTTP 200 (5889 bytes)
+[PASS] GET /achievements.php => HTTP 200 (8091 bytes)
+[PASS] GET /notifications.php?page=1&limit=10 => HTTP 200 (72 bytes)
+[PASS] GET /cisa_kev.php => HTTP 200 (6359 bytes)
+[PASS] GET /mitre_attack.php => HTTP 200 (621992 bytes)
+[PASS] GET /nvd.php => HTTP 200 (1146 bytes)
+------------------------------------------------------------
+SMOKE_TEST_PASSED=1 (0 failures)

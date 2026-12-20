@@ -1,0 +1,18 @@
+PostgreSQL Version: PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+Exact Public Base Table Count: 31
+Tables: achievements, case_timeline, cases, course_modules, courses, daily_activity, device_sessions, evidence, leaderboard, leaderboard_stats, lessons, login_history, notifications, otp_codes, playing_with_neon, quiz_questions, quizzes, refresh_tokens, reports, scenario_attempts, scenarios, user_achievements, user_case_progress, user_course_progress, user_evidence_views, user_lesson_progress, user_quiz_attempts, user_scenario_progress, users, verdicts, xp_transactions
+
+Row Counts:
+  courses: 6
+  course_modules: 12
+  lessons: 12
+  quizzes: 7
+  quiz_questions: 8
+  scenarios: 7
+  cases: 4
+  evidence: 12
+  case_timeline: 24
+  achievements: 21
+
+Role table/column search:
+  NONE

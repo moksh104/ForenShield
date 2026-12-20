@@ -1,0 +1,75 @@
+table_name,constraint_name,constraint_type,column_name,referenced_table,referenced_column
+achievements,achievements_pkey,"PRIMARY KEY",id,,
+achievements,achievements_code_key,UNIQUE,code,,
+case_timeline,case_timeline_case_id_fkey,"FOREIGN KEY",case_id,cases,id
+case_timeline,case_timeline_pkey,"PRIMARY KEY",id,,
+cases,cases_pkey,"PRIMARY KEY",id,,
+course_modules,course_modules_course_id_fkey,"FOREIGN KEY",course_id,courses,id
+course_modules,course_modules_pkey,"PRIMARY KEY",id,,
+courses,courses_pkey,"PRIMARY KEY",id,,
+daily_activity,daily_activity_pkey,"PRIMARY KEY",id,,
+daily_activity,daily_activity_user_id_date_key,UNIQUE,user_id,,
+daily_activity,daily_activity_user_id_date_key,UNIQUE,date,,
+device_sessions,device_sessions_pkey,"PRIMARY KEY",id,,
+evidence,evidence_case_id_fkey,"FOREIGN KEY",case_id,cases,id
+evidence,evidence_pkey,"PRIMARY KEY",id,,
+leaderboard,leaderboard_pkey,"PRIMARY KEY",id,,
+leaderboard,leaderboard_user_id_key,UNIQUE,user_id,,
+leaderboard_stats,leaderboard_stats_pkey,"PRIMARY KEY",user_id,,
+lessons,lessons_module_id_fkey,"FOREIGN KEY",module_id,course_modules,id
+lessons,lessons_pkey,"PRIMARY KEY",id,,
+login_history,login_history_pkey,"PRIMARY KEY",id,,
+notifications,notifications_pkey,"PRIMARY KEY",id,,
+otp_codes,otp_codes_user_id_fkey,"FOREIGN KEY",user_id,users,id
+otp_codes,otp_codes_pkey,"PRIMARY KEY",id,,
+playing_with_neon,playing_with_neon_pkey,"PRIMARY KEY",id,,
+quiz_questions,quiz_questions_quiz_id_fkey,"FOREIGN KEY",quiz_id,quizzes,id
+quiz_questions,quiz_questions_pkey,"PRIMARY KEY",id,,
+quizzes,quizzes_pkey,"PRIMARY KEY",id,,
+refresh_tokens,refresh_tokens_user_id_fkey,"FOREIGN KEY",user_id,users,id
+refresh_tokens,refresh_tokens_pkey,"PRIMARY KEY",id,,
+refresh_tokens,refresh_tokens_refresh_token_key,UNIQUE,refresh_token,,
+reports,reports_attempt_id_fkey,"FOREIGN KEY",attempt_id,scenario_attempts,id
+reports,reports_case_id_fkey,"FOREIGN KEY",case_id,cases,id
+reports,reports_scenario_id_fkey,"FOREIGN KEY",scenario_id,scenarios,id
+reports,reports_user_id_fkey,"FOREIGN KEY",user_id,users,id
+reports,reports_pkey,"PRIMARY KEY",id,,
+reports,uq_user_case_report,UNIQUE,user_id,,
+reports,uq_user_case_report,UNIQUE,case_id,,
+scenario_attempts,scenario_attempts_scenario_id_fkey,"FOREIGN KEY",scenario_id,scenarios,id
+scenario_attempts,scenario_attempts_user_id_fkey,"FOREIGN KEY",user_id,users,id
+scenario_attempts,scenario_attempts_pkey,"PRIMARY KEY",id,,
+scenarios,scenarios_pkey,"PRIMARY KEY",id,,
+user_achievements,user_achievements_pkey,"PRIMARY KEY",id,,
+user_achievements,user_achievements_user_id_achievement_id_key,UNIQUE,user_id,,
+user_achievements,user_achievements_user_id_achievement_id_key,UNIQUE,achievement_id,,
+user_case_progress,user_case_progress_case_id_fkey,"FOREIGN KEY",case_id,cases,id
+user_case_progress,user_case_progress_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_case_progress,user_case_progress_pkey,"PRIMARY KEY",user_id,,
+user_case_progress,user_case_progress_pkey,"PRIMARY KEY",case_id,,
+user_course_progress,user_course_progress_course_id_fkey,"FOREIGN KEY",course_id,courses,id
+user_course_progress,user_course_progress_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_course_progress,user_course_progress_pkey,"PRIMARY KEY",user_id,,
+user_course_progress,user_course_progress_pkey,"PRIMARY KEY",course_id,,
+user_evidence_views,user_evidence_views_evidence_id_fkey,"FOREIGN KEY",evidence_id,evidence,id
+user_evidence_views,user_evidence_views_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_evidence_views,user_evidence_views_pkey,"PRIMARY KEY",id,,
+user_evidence_views,uq_user_evidence_view,UNIQUE,user_id,,
+user_evidence_views,uq_user_evidence_view,UNIQUE,evidence_id,,
+user_lesson_progress,user_lesson_progress_lesson_id_fkey,"FOREIGN KEY",lesson_id,lessons,id
+user_lesson_progress,user_lesson_progress_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_lesson_progress,user_lesson_progress_pkey,"PRIMARY KEY",user_id,,
+user_lesson_progress,user_lesson_progress_pkey,"PRIMARY KEY",lesson_id,,
+user_quiz_attempts,user_quiz_attempts_quiz_id_fkey,"FOREIGN KEY",quiz_id,quizzes,id
+user_quiz_attempts,user_quiz_attempts_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_quiz_attempts,user_quiz_attempts_pkey,"PRIMARY KEY",id,,
+user_scenario_progress,user_scenario_progress_scenario_id_fkey,"FOREIGN KEY",scenario_id,scenarios,id
+user_scenario_progress,user_scenario_progress_user_id_fkey,"FOREIGN KEY",user_id,users,id
+user_scenario_progress,user_scenario_progress_pkey,"PRIMARY KEY",user_id,,
+user_scenario_progress,user_scenario_progress_pkey,"PRIMARY KEY",scenario_id,,
+users,users_pkey,"PRIMARY KEY",id,,
+users,users_email_key,UNIQUE,email,,
+verdicts,verdicts_case_id_fkey,"FOREIGN KEY",case_id,cases,id
+verdicts,verdicts_pkey,"PRIMARY KEY",id,,
+verdicts,verdicts_case_id_key,UNIQUE,case_id,,
+xp_transactions,xp_transactions_pkey,"PRIMARY KEY",id,,
