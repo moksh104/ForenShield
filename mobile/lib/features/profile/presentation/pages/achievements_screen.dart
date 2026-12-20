@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/foren_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../shared/states/error_state.dart';
 import '../../../../shared/states/skeleton_state.dart';
 import '../providers/profile_provider.dart';
@@ -214,7 +215,11 @@ class AchievementsScreen extends ConsumerWidget {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            xp.title,
+                                            AppFormatters.activityTitle(
+                                              type: xp.source,
+                                              rawTitle: xp.title,
+                                              subtitle: xp.source,
+                                            ),
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(
                                                   color: theme
@@ -224,7 +229,16 @@ class AchievementsScreen extends ConsumerWidget {
                                                 ),
                                           ),
                                           Text(
-                                            '${xp.source} · ${xp.timestamp}',
+                                            [
+                                              if (xp.source.trim().isNotEmpty)
+                                                xp.source.trim(),
+                                              if (AppFormatters.relativeTime(
+                                                xp.timestamp,
+                                              ).isNotEmpty)
+                                                AppFormatters.relativeTime(
+                                                  xp.timestamp,
+                                                ),
+                                            ].join(' · '),
                                             style: theme.textTheme.labelSmall
                                                 ?.copyWith(
                                                   color: foren.textSecondary,

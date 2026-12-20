@@ -356,7 +356,7 @@ class ProfileScreen extends ConsumerWidget {
                                         children: [
                                           Text(
                                             state.profile?.rankTitle ??
-                                                'Cyber Detective',
+                                                'Trainee',
                                             style: theme.textTheme.labelLarge
                                                 ?.copyWith(
                                                   color: colorScheme.primary,

@@ -21,20 +21,6 @@ class AchievementBadgeModel {
   });
 }
 
-class CertificateModel {
-  final String title;
-  final String subtitle;
-  final DateTime issuedAt;
-  final bool verified;
-
-  const CertificateModel({
-    required this.title,
-    required this.subtitle,
-    required this.issuedAt,
-    required this.verified,
-  });
-}
-
 class AchievementsOverview {
   final String rankLabel;
   final RankTier rankTier;
@@ -46,7 +32,6 @@ class AchievementsOverview {
   final int currentStreak;
   final double completionPercentage;
   final List<AchievementBadgeModel> badges;
-  final List<CertificateModel> certificates;
 
   const AchievementsOverview({
     required this.rankLabel,
@@ -59,9 +44,7 @@ class AchievementsOverview {
     required this.currentStreak,
     required this.completionPercentage,
     required this.badges,
-    required this.certificates,
   });
 
   int get unlockedBadgeCount => badges.where((badge) => badge.unlocked).length;
-  int get earnedCertificateCount => certificates.length;
 }

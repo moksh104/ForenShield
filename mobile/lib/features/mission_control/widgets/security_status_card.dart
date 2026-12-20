@@ -12,8 +12,8 @@ class SecurityStatusCard extends StatefulWidget {
 
   const SecurityStatusCard({
     super.key,
-    this.score = 82.0,
-    this.statusLabel = 'Good',
+    this.score = 0.0,
+    this.statusLabel = 'Getting Started',
     this.metrics = const [],
   });
 

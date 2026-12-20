@@ -33,8 +33,8 @@ function fetchAndParseStix(): ?array {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_ENCODING       => '',
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT        => 5,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT        => 4,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT      => 'ForenShield/1.0 (MITRE STIX Parser; contact@forenshield.app)',
         CURLOPT_HTTPHEADER     => ['Accept: application/json'],
@@ -131,27 +131,34 @@ if ($isCacheValid && file_exists($cacheFile)) {
 if (!$fromCache) {
     $techniques = fetchAndParseStix();
 
+    $loaded = false;
     if ($techniques !== null) {
         file_put_contents($cacheFile, json_encode($techniques), LOCK_EX);
         file_put_contents($cacheMetaFile, json_encode(['fetched_at' => time()]), LOCK_EX);
+        $loaded = true;
     } elseif (file_exists($cacheFile)) {
         // Fallback to stale cache
         $rawCache = file_get_contents($cacheFile);
         $techniques = json_decode($rawCache, true);
-        $fromCache = true;
-        error_log("[mitre] Served stale cache due to fetch failure.");
-    } elseif (file_exists($localSeedFile)) {
+        if (is_array($techniques)) {
+            $fromCache = true;
+            $loaded = true;
+            error_log("[mitre] Served stale cache due to fetch failure.");
+        }
+    }
+    if (!$loaded && file_exists($localSeedFile)) {
         // Fallback to shipped trimmed local MITRE ATT&CK JSON
         $rawSeed = file_get_contents($localSeedFile);
         $techniques = json_decode($rawSeed, true);
         if (is_array($techniques)) {
             $fromCache = true;
+            $loaded = true;
             $cacheAge = 0;
             @file_put_contents($cacheFile, json_encode($techniques), LOCK_EX);
             error_log("[mitre] Served bundled trimmed local MITRE dataset after upstream failure.");
         }
     }
-    if (!$fromCache) {
+    if (!$loaded) {
         http_response_code(503);
         echo json_encode([
             'success' => false,

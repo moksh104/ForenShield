@@ -149,7 +149,7 @@ class LearningProgressScreen extends ConsumerWidget {
                 ...unlockedBadges.map(
                   (badge) => Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    child: _CertificateTile(
+                    child: _BadgeEarnedTile(
                       title: badge.title,
                       issuedDate: badge.unlockedDate.isNotEmpty
                           ? 'Unlocked ${badge.unlockedDate.split('T').first}'
@@ -193,11 +193,11 @@ class _StatItem extends StatelessWidget {
   }
 }
 
-class _CertificateTile extends StatelessWidget {
+class _BadgeEarnedTile extends StatelessWidget {
   final String title;
   final String issuedDate;
 
-  const _CertificateTile({required this.title, required this.issuedDate});
+  const _BadgeEarnedTile({required this.title, required this.issuedDate});
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +220,7 @@ class _CertificateTile extends StatelessWidget {
               color: warningColor.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.card_membership, color: warningColor, size: 20),
+            child: Icon(Icons.military_tech_outlined, color: warningColor, size: 20),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(

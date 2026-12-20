@@ -11,31 +11,13 @@ class ThreatFeedSection extends StatelessWidget {
 
   const ThreatFeedSection({super.key, this.threats = const []});
 
-  static List<ThreatItem> get defaults => const [
-    ThreatItem(
-      severity: ThreatSeverity.critical,
-      title: 'LockBit 3.0 Variant Detected',
-      source: 'CISA Advisory',
-      time: '1h ago',
-    ),
-    ThreatItem(
-      severity: ThreatSeverity.high,
-      title: 'Phishing Campaign Targeting Finance Sector',
-      source: 'Threat Intel Feed',
-      time: '4h ago',
-    ),
-    ThreatItem(
-      severity: ThreatSeverity.medium,
-      title: 'CVE-2024-3049 Exploited in the Wild',
-      source: 'NVD',
-      time: '12h ago',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayThreats = threats.isEmpty ? defaults : threats;
+    final displayThreats = threats;
+    if (displayThreats.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

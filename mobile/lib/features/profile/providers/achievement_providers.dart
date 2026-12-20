@@ -45,7 +45,6 @@ final achievementsProvider = Provider<AchievementsOverview>((ref) {
     currentStreak: streak,
     completionPercentage: completionPercentage,
     badges: badges,
-    certificates: const [],
   );
 });
 
