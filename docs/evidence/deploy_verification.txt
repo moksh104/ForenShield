@@ -1,18 +1,47 @@
 ForenShield Phase 4 — Live Render Deployment Verification
 ========================================================
-Status: PENDING / NOT EXECUTED (no live Render URL configured)
+Verified At: 2026-12-24T16:31:32+00:00
+Target URL:  https://forenshield-api.onrender.com
+Commit:      01db089
 
-Reason:
-- `mobile/.env` currently points to local LAN URL (`http://10.21.141.49:8000`), not a live `https://<app>.onrender.com` deployment.
-- `mobile/api/.env` does not contain `BREVO_API_KEY` or `MAIL_FROM_EMAIL`, so live Brevo OTP email delivery could not be executed.
+1. Health Check
+---------------
+GET /health.php => HTTP 200 in 1125ms | body={"ok":true}
 
-Checks pending once the live Render URL is deployed:
-1. Run `php mobile/api/smoke_test.php --base-url=https://<your-app>.onrender.com`
-2. Trigger real password-reset OTP email via Brevo and verify inbox/spam delivery + reset end-to-end (old access/refresh tokens rejected afterwards)
-3. Fire 6 parallel wrong OTP attempts against `/verify_otp.php` and confirm atomic cap at 5
-4. Measure real-vs-fake email timing parity on `/forgot_password.php` under Apache multi-worker (note: local single-worker `php -S` showed 8.7ms vs 4103.4ms due to queued background DB work)
-5. Confirm HTTP 403 or 404 on:
-   - `https://<your-app>.onrender.com/composer.lock`
-   - `https://<your-app>.onrender.com/vendor/autoload.php`
-   - `https://<your-app>.onrender.com/migrations.sql`
-6. Measure cold-start response time on `/health.php` and first DB-backed query
+2. Sensitive File Exposure Checks (expected HTTP 403 or 404)
+------------------------------------------------------------
+PASS  /composer.lock       => HTTP 403
+PASS  /vendor/autoload.php => HTTP 403
+PASS  /migrations.sql      => HTTP 403
+PASS  /smoke_test.php      => HTTP 404
+PASS  /lib/mailer.php      => HTTP 403
+PASS  /.env                => HTTP 404
+
+3. Live API Smoke Test (smoke_test.php)
+---------------------------------------
+[PASS] POST /login.php => HTTP 200 (JWT issued)
+[PASS] GET /current_user.php => HTTP 200 (602 bytes)
+[PASS] GET /profile.php?refresh=1 => HTTP 200 (958 bytes)
+[PASS] GET /mission_control.php?refresh=1 => HTTP 200 (1241 bytes)
+[PASS] GET /recent_activity.php => HTTP 200 (32 bytes)
+[PASS] GET /academy_courses.php => HTTP 200 (3178 bytes)
+[PASS] GET /investigation_cases.php?refresh=1 => HTTP 200 (3417 bytes)
+[PASS] GET /investigation_cases.php?summary=1 => HTTP 200 (345 bytes)
+[PASS] GET /investigation_case_detail.php?id=case_101 => HTTP 200 (4870 bytes)
+[PASS] GET /simulation_scenarios.php => HTTP 200 (7794 bytes)
+[PASS] GET /achievements/list.php => HTTP 200 (5889 bytes)
+[PASS] GET /achievements.php => HTTP 200 (8091 bytes)
+[PASS] GET /notifications.php?page=1&limit=10 => HTTP 200 (72 bytes)
+[PASS] GET /cisa_kev.php => HTTP 200 (6359 bytes)
+[PASS] GET /mitre_attack.php => HTTP 200 (621989 bytes)
+[PASS] GET /nvd.php => HTTP 200 (1146 bytes)
+SMOKE_TEST_PASSED=1 (0 failures)
+
+4. Live Security Checks (ephemeral test user, cleaned up)
+---------------------------------------------------------
+[PASS] OTP 6-parallel wrong attempts: http_codes=[401,401,401,401,401,429] | db_attempts_capped=5
+[PASS] Forgot-password (non-existent email): HTTP 200 in 620.6ms | generic response returned
+
+5. Remaining Manual Check
+-------------------------
+- Real Brevo OTP email inbox/spam delivery test: not triggered from CLI to avoid sending bounces to fake test addresses. Test directly from the mobile app (or supply your own Gmail address) via Forgot Password -> verify inbox/spam -> reset -> confirm old tokens rejected.
