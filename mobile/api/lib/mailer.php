@@ -62,9 +62,9 @@ function sendOtpEmail(string $toEmail, string $recipientName, string $otpCode): 
         . "It expires in 10 minutes (max 5 attempts).";
 
     // 1. Primary: Brevo Transactional Email HTTP API (port 443, works on Render free tier)
-    $brevoApiKey = trim((string)(getenv('BREVO_API_KEY') ?: ''));
-    $fromEmail = trim((string)(getenv('MAIL_FROM_EMAIL') ?: getenv('SMTP_FROM_EMAIL') ?: ''));
-    $fromName = trim((string)(getenv('MAIL_FROM_NAME') ?: getenv('SMTP_FROM_NAME') ?: 'ForenShield Security'));
+    $brevoApiKey = trim((string)(getenv('BREVO_API_KEY') ?: ''), " \t\n\r\0\x0B\"'");
+    $fromEmail = trim((string)(getenv('MAIL_FROM_EMAIL') ?: getenv('SMTP_FROM_EMAIL') ?: ''), " \t\n\r\0\x0B<>\"'");
+    $fromName = trim((string)(getenv('MAIL_FROM_NAME') ?: getenv('SMTP_FROM_NAME') ?: 'ForenShield Security'), " \t\n\r\0\x0B\"'");
 
     if ($brevoApiKey !== '' && $fromEmail !== '') {
         $payload = [
@@ -88,7 +88,7 @@ function sendOtpEmail(string $toEmail, string $recipientName, string $otpCode): 
             CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_TIMEOUT => 10,
         ]);
-        curl_exec($ch);
+        $respBody = (string)curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $curlErr = curl_error($ch);
         curl_close($ch);
@@ -96,7 +96,8 @@ function sendOtpEmail(string $toEmail, string $recipientName, string $otpCode): 
         if ($code >= 200 && $code < 300) {
             return true;
         }
-        error_log("[mailer] Brevo HTTP $code" . ($curlErr !== '' ? " ($curlErr)" : ''));
+        $snippet = trim(substr(preg_replace('/\s+/', ' ', $respBody), 0, 240));
+        error_log("[mailer] Brevo HTTP $code" . ($curlErr !== '' ? " ($curlErr)" : '') . ($snippet !== '' ? " body=$snippet" : ''));
         return false;
     }
 
